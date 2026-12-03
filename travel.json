@@ -1,0 +1,142 @@
+{
+ "checked": "2026-12-03",
+ "source": "카카오맵 길찾기",
+ "origins": {
+  "pabnb12323": {
+   "from": "광안역 1번 출구",
+   "toExit": 10,
+   "times": {
+    "cheongsapo": {
+     "car": 28,
+     "taxi": "11,500원"
+    },
+    "f1963": {
+     "walk": 44,
+     "car": 11,
+     "taxi": "6,500원"
+    },
+    "yason": {
+     "walk": 26
+    },
+    "terarosa": {
+     "walk": 44,
+     "car": 11,
+     "taxi": "6,500원"
+    },
+    "jazzpresso": {
+     "walk": 41,
+     "car": 13,
+     "taxi": "6,800원"
+    },
+    "hongdan": {
+     "walk": 15
+    },
+    "sinbalwon": {
+     "car": 32,
+     "taxi": "12,900원"
+    },
+    "junggukgwan": {
+     "walk": 15
+    },
+    "basement": {
+     "walk": 17
+    },
+    "darijip": {
+     "walk": 23
+    },
+    "hoetown": {
+     "walk": 20
+    },
+    "joseph": {
+     "walk": 15
+    },
+    "alder": {
+     "walk": 6
+    },
+    "dailylucky": {
+     "walk": 10
+    },
+    "samsam": {
+     "walk": 22
+    },
+    "morogado": {
+     "walk": 10
+    },
+    "skytrain": {
+     "car": 20,
+     "taxi": "9,400원"
+    },
+    "jinmi": {
+     "walk": 17
+    },
+    "padodang": {
+     "walk": 22
+    },
+    "geumsu": {
+     "car": 18,
+     "taxi": "8,800원"
+    },
+    "dongbaek": {
+     "car": 15,
+     "taxi": "7,900원"
+    },
+    "drone": {
+     "walk": 14
+    },
+    "piripiri": {
+     "walk": 14
+    },
+    "yongkang": {
+     "walk": 20
+    },
+    "geumrang": {
+     "walk": 31
+    },
+    "myeonmaster": {
+     "walk": 25
+    },
+    "sinheung": {
+     "car": 19,
+     "taxi": "8,900원"
+    },
+    "hongyudan": {
+     "walk": 23
+    },
+    "subyeon": {
+     "walk": 36,
+     "car": 10,
+     "taxi": "6,000원"
+    },
+    "donggyeong": {
+     "walk": 21
+    },
+    "baca": {
+     "walk": 14
+    },
+    "oasis": {
+     "walk": 13
+    },
+    "millac": {
+     "walk": 26
+    }
+   }
+  }
+ },
+ "droneTo": {
+  "morogado": {
+   "walk": 5
+  },
+  "joseph": {
+   "walk": 5
+  },
+  "yason": {
+   "walk": 18
+  },
+  "jazzpresso": {
+   "walk": 30,
+   "car": 7,
+   "taxi": "5,500원"
+  }
+ },
+ "droneFrom": "광안해변로 219 (광안리해수욕장 중앙)"
+}

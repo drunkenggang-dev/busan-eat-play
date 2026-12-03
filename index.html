@@ -143,6 +143,22 @@ textarea.in{min-height:70px;resize:vertical}
 .empty{border:1.5px dashed var(--line);border-radius:14px;padding:20px 16px;text-align:center;color:var(--muted);font-size:14px}
 footer{padding:8px 0 28px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
 @media (max-width:360px){ .facts{grid-template-columns:1fr 1fr} }
+/* 사진: 카드 작은 대표 사진 · 상세 넘겨보기 · 누르면 사진만 확대 */
+.card .head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
+.thumb{width:72px;height:72px;border-radius:12px;overflow:hidden;border:0;padding:0;background:var(--sunk);flex:none;display:block}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.gal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;margin-right:calc(-1*max(16px,env(safe-area-inset-right,0px)))}
+.gal figure{flex:0 0 86%;margin:0;scroll-snap-align:start;min-width:0}
+.gal figure:only-child{flex-basis:100%}
+.gal button{border:0;padding:0;display:block;width:100%;border-radius:12px;overflow:hidden;background:var(--sunk)}
+.gal img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.gal figcaption{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4}
+.gal figcaption a{color:var(--muted);text-decoration:underline}
+#zoom{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:16px}
+#zoom img{max-width:100%;max-height:90vh;object-fit:contain;border-radius:8px}
+#zoom .zc{position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));color:#fff;font-size:12.5px;text-align:center}
+.chip.jazz{background:#2B2140;color:#F3D98B}
+.t2{display:block;font-size:11.5px;margin-top:2px}
 </style>
 <script src="config.js"></script>
 </head>
@@ -152,6 +168,7 @@ footer{padding:8px 0 28px;text-align:center;display:flex;flex-direction:column;g
 <footer class="wrap"><a class="small" href="https://drunkenggang-dev.github.io/busan-stay-vote/" target="_blank" rel="noopener">숙소 투표 앱 열기 ↗</a><button class="link small" data-act="admin">총무 모드</button></footer>
 <div id="sheet"></div>
 <div class="toast" id="toast" role="status" hidden></div>
+<div id="zoom" hidden data-act="zoom-close"></div>
 <script>
 /* ===== 여행 설정 ===== */
 const QS = new URLSearchParams(location.search);
@@ -164,7 +181,7 @@ const T = TRIPS[TRIP_KEY]; const N = T.members.length;
 const MOCK = QS.get("mock")==="1";             // 로컬 검증용: 서버 대신 이 브라우저에 저장
 const CFG = window.APP_CONFIG || {};
 const nick = n => Array.from(String(n||""))[0] || "";
-const CATS = [["hoe","횟집"],["bar","칵테일바"],["china","중국집"],["cafe","카페"],["food","맛집"],["tour","관광·핫플"]];
+const CATS = [["hoe","횟집"],["bar","칵테일·재즈"],["china","중국집"],["cafe","카페"],["food","맛집"],["tour","관광·핫플"]];
 const CAT = Object.fromEntries(CATS);
 const ZONES = {g:"광안리·민락", n:"남천·광안동", y:"수영·망미", h:"해운대·청사포", s:"부산역"};
 const ZONE_PLAN = {g:{title:"광안리 저녁",start:"16:00"}, h:{title:"해운대 낮",start:"12:00"}, y:{title:"수영·망미 오후",start:"15:00"}, n:{title:"남천 한 끼",start:"12:00"}, s:{title:"부산역 귀가길",start:"12:00"}};
@@ -265,6 +282,14 @@ function setPicks(a){ ls.set(pkKey(),[...new Set(a)]); }
 const spot = id => S.spots.find(x=>x.id===id) || null;
 const sv = id => S.tot[id] || 0;
 
+/* --- 정적 자료: 카카오맵에서 조회한 이동시간(travel.json), 자유 라이선스 사진(photos.json) --- */
+let TRAVEL=null, PHOTOS={}; const BROKEN=new Set();
+const baseId = id => TRIP_KEY==="test" ? String(id).replace(/^t/,"") : id;
+async function loadStatic(){
+  const get=async u=>{ try{ const r=await fetch(u,{cache:"no-store"}); return r.ok?await r.json():null; }catch{ return null; } };
+  const [t,ph]=await Promise.all([get("travel.json"),get("photos.json")]); TRAVEL=t; PHOTOS=ph||{};
+}
+function photosOf(p){ const a=Array.isArray(p.photos)?p.photos:(PHOTOS[baseId(p.id)]||[]); return a.filter(x=>safeUrl(x?.url)&&!BROKEN.has(x.url)).slice(0,3); }
 /* --- 출발 숙소: 주소가 확인된 숙소만 길찾기 출발지로 --- */
 const addrOk = c => !!c && /로\s*\d+/.test(String(c.addr||""));
 const cleanAddr = a => String(a||"").replace(/\s*\(.*\)\s*$/,"").trim();
@@ -281,14 +306,42 @@ function dirUrl(p){
   if(isKent(c) && p.kent?.mode) u.searchParams.set("travelmode", p.kent.mode==="도보"?"walking":"driving");
   return u.toString();
 }
+function measured(p){ const c=originCand(); const o=TRAVEL?.origins?.[c?.id]; const t=o?.times?.[baseId(p.id)]; return t?{...t,o}:null; }
+const WALK_MAX=35;   // 출구에서 도보 35분 이내면 도보로 안내
 function travelShort(p){
-  if(isKent(originCand()) && p.kent?.t) return `${esc(p.kent.mode||"")} ${esc(p.kent.t.replace(/\s*\(.*\)/,""))} <span class="tag est">예상</span>`;
+  const m=measured(p); const link=`<a class="t2" href="${esc(dirUrl(p))}" target="_blank" rel="noopener">지도에서 확인 ↗</a>`;
+  if(m){ if(m.walk!=null&&m.walk<=WALK_MAX) return `도보 약 ${m.walk+m.o.toExit}분${link}`;
+         if(m.car!=null) return `차량 약 ${m.car}분 <span class="small muted">역 출구 기준</span>${link}`; }
+  if(isKent(originCand()) && p.kent?.t) return `${esc(p.kent.mode||"")} ${esc(p.kent.t.replace(/\s*\(.*\)/,""))} <span class="tag est">예상</span>${link}`;
   return `<a href="${esc(dirUrl(p))}" target="_blank" rel="noopener">지도에서 확인 ↗</a>`;
 }
 function travelLong(p){
-  const c=originCand();
-  if(isKent(c) && p.kent?.t) return `${esc(p.kent.mode||"")} 편도 ${esc(p.kent.t)} <span class="tag est">예상</span> <a class="small" href="${esc(dirUrl(p))}" target="_blank" rel="noopener">지도 길찾기 ↗</a>`;
-  return `시간 정보 없음 · <a href="${esc(dirUrl(p))}" target="_blank" rel="noopener">지도 길찾기 ↗</a>${c&&!addrOk(c)?` <span class="small muted">(${landmarkOf(c)?esc(landmarkOf(c).landmarkLabel):`${esc(originName(c))} 주소가 확정 전이라 출발지는 지도에서 직접 지정`})</span>`:""}`;
+  const c=originCand(); const m=measured(p); const link=`<a class="small" href="${esc(dirUrl(p))}" target="_blank" rel="noopener">지도 길찾기 ↗</a>`;
+  if(m){ const out=[]; const when=`${esc(TRAVEL.source)} ${+TRAVEL.checked.slice(5,7)}월 ${+TRAVEL.checked.slice(8,10)}일 조회`;
+    if(m.walk!=null&&m.walk<=WALK_MAX) out.push(`<b>숙소에서 도보 약 ${m.walk+m.o.toExit}분</b> <span class="small muted">(숙소→${esc(m.o.from)} 약 ${m.o.toExit}분 + 출구에서 ${m.walk}분 · ${when})</span>`);
+    if(m.car!=null) out.push(`<b>${esc(m.o.from)} 기준 차량 약 ${m.car}분</b>${m.taxi?` · 택시비 약 ${esc(m.taxi)}`:""} <span class="small muted">(${when} 시점 교통 · 택시·대중교통은 승차 위치에 따라 달라요)</span>`);
+    if(m.walk!=null&&m.walk>WALK_MAX&&m.car==null) out.push(`출구에서 도보 ${m.walk}분이라 걷기엔 멀어요`);
+    return out.join("<br>")+" "+link; }
+  if(isKent(c) && p.kent?.t) return `${esc(p.kent.mode||"")} 편도 ${esc(p.kent.t)} <span class="tag est">예상</span> ${link}`;
+  return `이동시간 확인 전 · ${link}${c&&!addrOk(c)?` <span class="small muted">(${landmarkOf(c)?esc(landmarkOf(c).landmarkLabel):`${esc(originName(c))} 주소가 확정 전이라 출발지는 지도에서 직접 지정`})</span>`:""}`;
+}
+/* --- 재즈: 공연 시각과 드론쇼 연결 --- */
+const DRONE_LEN=12, CROWD=8, ENTRY=10, HAIL=10, TIGHT=15, WINDOW=120;
+const showsOf = p => (p.shows||[]).filter(x=>tmin(x.at)!=null);
+function droneLeg(id){ const d=TRAVEL?.droneTo?.[baseId(id)]; if(!d) return null; if(d.walk!=null&&d.walk<=20) return {min:d.walk,txt:`도보 ${d.walk}분`}; if(d.car!=null) return {min:d.car+HAIL,txt:`택시 약 ${d.car}분+잡는 시간`}; return d.walk!=null?{min:d.walk,txt:`도보 ${d.walk}분`}:null; }
+function jazzAfterDrone(at, dow=6){
+  const end=tmin(at)+DRONE_LEN+CROWD; const out=[];
+  for(const p of S.spots.filter(x=>x.jazz)){ const leg=droneLeg(p.id); if(!leg) continue;
+    const ss=showsOf(p).filter(x=>!x.days||x.days.includes(dow)).map(x=>tmin(x.at)).filter(t=>t>end&&t-tmin(at)<=WINDOW).sort((a,b)=>a-b);
+    ss.forEach((t,i)=>{ const slack=t-(end+leg.min+ENTRY); out.push({p,t,slack,leg,next:ss[i+1]}); }); }
+  return out.sort((a,b)=>a.t-b.t);
+}
+function jazzLines(at){
+  const all=jazzAfterDrone(at);
+  return all.map(x=>{ const alt=all.find(y=>y.p.id!==x.p.id&&y.t>x.t&&y.slack>=TIGHT); const nx=x.next!=null?`${tfmt(x.next)} 공연`:alt?`${tfmt(alt.t)} ${alt.p.name}`:null; const base=`${x.p.name} ${tfmt(x.t)} 공연 · ${x.leg.txt} · 입장 여유 ${Math.max(x.slack,0)}분`;
+    if(x.slack<0) return base.replace(/입장 여유.*$/,"시간이 모자라요")+(nx?` → ${nx} 추천`:" → 다른 공연 추천");
+    if(x.slack<TIGHT) return base+` · 빠듯해요${nx?` → 여유 있게는 ${nx}`:""}`;
+    return base; });
 }
 function closedShort(p){
   const h=p.hours; if(!h||!h.v) return need;
@@ -361,10 +414,12 @@ function viewMain(){
 function card(p){
   const mine=myPicks().includes(p.id); const n=sv(p.id);
   return `<article class="card ${mine?"mine":""}" id="sp-${esc(p.id)}">
-    <div class="head"><div><div class="row" style="gap:5px;margin-bottom:4px"><span class="chip acc">${esc(CAT[p.cat]||"장소")}</span><span class="chip num">${n}표</span></div>
-      <h3>${esc(p.name||"이름 확인 전")}</h3><span class="muted small">${esc(p.area||"")}${p.line?` · ${esc(p.line)}`:""}</span></div></div>
+    <div class="head"><div style="min-width:0"><div class="row" style="gap:5px;margin-bottom:4px"><span class="chip acc">${esc(CAT[p.cat]||"장소")}</span>${p.jazz?'<span class="chip jazz">라이브 재즈</span>':""}<span class="chip num">${n}표</span></div>
+      <h3>${esc(p.name||"이름 확인 전")}</h3><span class="muted small">${esc(p.area||"")}${p.line?` · ${esc(p.line)}`:""}</span>
+      ${p.jazz&&showsOf(p).length?`<span class="small" style="display:block;margin-top:2px">공연 ${showsOf(p).map(x=>esc(x.at)).join("·")} <span class="tbc">확인 필요</span></span>`:""}</div>
+      ${photosOf(p)[0]?`<button class="thumb" data-act="zoom" data-id="${esc(p.id)}" data-i="0" aria-label="${esc(p.name)} 사진 크게 보기"><img src="${esc(photosOf(p)[0].url)}" alt="${esc(photosOf(p)[0].cap||p.name)}" loading="lazy" referrerpolicy="no-referrer"></button>`:""}</div>
     <div class="facts">
-      <div><span class="k">${esc(isKent(originCand())?"켄트에서":"숙소에서")}</span><span class="v">${travelShort(p)}</span></div>
+      <div><span class="k">숙소에서</span><span class="v">${travelShort(p)}</span></div>
       <div><span class="k">휴무</span><span class="v">${closedShort(p)}</span></div>
       <div><span class="k">비용</span><span class="v">${costShort(p)}</span></div>
     </div>
@@ -378,7 +433,7 @@ function miniRow(p){ return `<button class="mini" data-act="open" data-id="${esc
 /* ===== 동선 ===== */
 const stepName = s => s.sid ? (spot(s.sid)?.name || "(삭제된 장소)") : (s.text||"");
 const sortSteps = st => (st||[]).slice().sort((a,b)=>(tmin(a.at)??0)-(tmin(b.at)??0));
-function comboAlts(c,s){ const ids=[...new Set([...(c.alts?.[s.sid]||[]), ...((spot(s.sid)||{}).alt||[])])].filter(x=>x!==s.sid); return ids.map(spot).filter(Boolean).sort((a,b)=>sv(b.id)-sv(a.id)); }
+function comboAlts(c,s){ const sp=spot(s.sid)||{}; const ids=[...new Set([...(c.alts?.[s.sid]||[]), ...(sp.alt||[]), ...(sp.cat==="bar"?S.spots.filter(x=>x.cat==="bar"&&(x.jazz||sp.jazz)).map(x=>x.id):[])])].filter(x=>x!==s.sid); return ids.map(spot).filter(Boolean).sort((a,b)=>sv(b.id)-sv(a.id)); }
 function combosHtml(){
   const fixed=S.combos.filter(c=>c.status==="fixed"), draft=S.combos.filter(c=>c.status!=="fixed");
   return `<section id="combos"><div class="sec-h"><h2>추천 동선</h2>${S.admin?`<button class="link small" data-act="combo-new">+ 새 동선</button>`:""}</div>
@@ -410,6 +465,7 @@ function comboInfos(c){
     if(x){ const end=tmin(last.at)+(Number(last.dur)||0)+zoneGap(lp?.zone,x.zone)+(x.dur||60);
       const next=c.day?S.combos.filter(o=>o.id!==c.id&&o.day===c.day&&o.status==="fixed").map(o=>sortSteps(o.steps)[0]).filter(s=>s&&tmin(s.at)!=null&&tmin(s.at)>tmin(last.at)).sort((a,b)=>tmin(a.at)-tmin(b.at))[0]:null;
       out.push(`${x.name}까지 넣으면 약 ${tfmt(end)} 종료 (구역 간 대략 이동 포함)${next?(end+10>tmin(next.at)?` → 다음 확정 일정 ${next.at}과 겹쳐요. 빼는 걸 추천`:` → 다음 확정 일정 ${next.at} 전에 끝나요`):""}`); } }
+  const dr=st.find(s=>s.sid&&spot(s.sid)?.fixed&&spot(s.sid)?.cat==="tour"); if(dr&&S.spots.some(x=>x.jazz)){ const d=c.day?pd(c.day).getDay():6; if(d===6){ const ls=jazzLines(dr.at); if(ls.length) out.push(`${dr.at} 드론쇼 다음 재즈: `+ls.join(" / ")); } }
   const train=st.find(s=>s.train); if(train){ const i=st.indexOf(train); const prev=st[i-1]; if(prev){ const gap=tmin(train.at)-(tmin(prev.at)+(Number(prev.dur)||0));
     if(gap<45) out.push(`열차까지 여유 ${gap}분 · 촉박해요. ${stepName(prev)}은(는) 포장을 추천`); else out.push(`열차까지 여유 ${gap}분`); } }
   return out;
@@ -445,6 +501,8 @@ function comboWarnings(c, all=S.combos){
       if(!p.hours?.v || p.hours.type==="draft") W.push(`영업일 확인 필요: ${p.name}`);
       if(c.day===lastDay && p.zone==="h") W.push(`귀가일 동선: ${p.name}(해운대 쪽)은 일요일로 옮기는 걸 추천해요.`);
     }
+    if(p.jazz && showsOf(p).length && !showsOf(p).some(x=>x.at===s.at)) W.push(`공연 시각: ${p.name} 참고 공연 ${showsOf(p).map(x=>x.at).join("·")}과 다른 시각(${s.at})이에요.`);
+    if(p.jazz) W.push(`공연 확인 필요: ${p.name} 1월 16일 실제 편성·공연비·5인석`);
     if(p.fixed && !p.fixed.includes(s.at)) W.push(`고정 시각: ${p.name}은(는) ${p.fixed.join("·")} 회차예요 (지금 ${s.at}).`);
     if(["hoe","bar","china","food"].includes(p.cat) && p.resv5?.ok!=="yes") W.push(`예약 시각 확인: ${p.name} 5인 자리·예약이 확인 전이에요 (${s.at}).`);
   }
@@ -482,7 +540,13 @@ function detailSheet(id){
   const p=spot(id); if(!p) return null; const mine=myPicks().includes(p.id); const inCombos=S.combos.filter(c=>(c.steps||[]).some(x=>x.sid===p.id));
   const menu=(p.menu||[]);
   return {title:p.name, body:`<div class="stack">
-    <div class="row" style="gap:5px"><span class="chip acc">${esc(CAT[p.cat]||"")}</span><span class="chip num">${sv(p.id)}표</span><span class="muted small">${esc(p.area||"")}</span></div>
+    ${photosOf(p).length?`<div class="gal">${photosOf(p).map((x,i)=>`<figure><button data-act="zoom" data-id="${esc(p.id)}" data-i="${i}" aria-label="사진 크게 보기"><img src="${esc(x.url)}" alt="${esc(x.cap||p.name)}" loading="lazy" referrerpolicy="no-referrer"></button><figcaption>${esc(x.cap||"")}${x.cap?" · ":""}${safeUrl(x.src)?`<a href="${esc(x.src)}" target="_blank" rel="noopener">${esc(x.credit||"출처")} ↗</a>`:esc(x.credit||"")}</figcaption></figure>`).join("")}</div>`:""}
+    <div class="row" style="gap:5px"><span class="chip acc">${esc(CAT[p.cat]||"")}</span>${p.jazz?'<span class="chip jazz">라이브 재즈</span>':""}<span class="chip num">${sv(p.id)}표</span><span class="muted small">${esc(p.area||"")}</span></div>
+    ${p.jazz?`<div class="panel stack" style="gap:6px"><span class="eyebrow">공연</span><p>${showsOf(p).length?`참고 시각 ${showsOf(p).map(x=>esc(x.at)).join("·")} <span class="tbc">확인 필요</span>`:need}</p>${p.showInfo?.v?`<p class="small">${esc(p.showInfo.v)}${tag(p.showInfo.type,p.showInfo.src)}</p>`:""}
+      ${p.drinkNote?`<p class="small">${esc(p.drinkNote)}</p>`:""}
+      <div class="row">${safeUrl(p.links?.reserve)?`<a class="btn sm" href="${esc(p.links.reserve)}" target="_blank" rel="noopener">예약·티켓 ↗</a>`:""}${safeUrl(p.links?.official)?`<a class="btn sm ghost" href="${esc(p.links.official)}" target="_blank" rel="noopener">공식 채널 ↗</a>`:""}</div>
+      ${droneLeg(p.id)?`<p class="small muted">드론쇼(광안리해수욕장 중앙)에서 ${esc(droneLeg(p.id).txt)}</p>`:""}</div>`:""}
+    ${p.fixed&&p.cat==="tour"&&S.spots.some(x=>x.jazz)?`<div class="panel stack" style="gap:6px"><span class="eyebrow">드론쇼 다음 재즈 (토요일)</span>${p.fixed.map(at=>`<p class="small"><b>${esc(at)} 드론쇼 →</b><br>${jazzLines(at).map(esc).join("<br>")||"이어서 갈 공연이 없어요"}</p>`).join("")}<p class="muted small">회당 약 ${DRONE_LEN}분 + 인파 빠지는 데 ${CROWD}분 + 입장 ${ENTRY}분 기준 · 공연 시각은 참고 자료라 확인 필요 · 조셉은 공연 없이 같은 저녁의 대안</p></div>`:""}
     ${mine?`<div class="picked"><span>✓ 가고 싶어요 · 지금 ${sv(p.id)}표</span><button class="link" data-act="unvote" data-id="${esc(p.id)}">선택 취소</button></div>`:`<button class="btn block" data-act="vote" data-id="${esc(p.id)}">가고 싶어요</button>`}
     <div class="panel stack" style="gap:8px"><span class="eyebrow">대표 메뉴 · 볼거리</span>
       ${p.line?`<p>${esc(p.line)}</p>`:""}
@@ -539,7 +603,10 @@ function spotForm(p){
       <div class="grid2"><label class="f">5인 자리<select class="in" name="r5ok"><option value="">확인 필요</option><option value="yes" ${p.resv5?.ok==="yes"?"selected":""}>가능 확인</option><option value="no" ${p.resv5?.ok==="no"?"selected":""}>어려움</option></select></label>${inp("r5","예약 내용",p.resv5?.v,'maxlength="80"')}</div>${srcRow("r5",p.resv5)}
       ${inp("park","주차",p.park?.v,'maxlength="80" placeholder="비우면 ‘확인 필요’"')}${srcRow("park",p.park)}</div>
     <div class="panel stack"><span class="eyebrow">공개 후기 요약</span>${ta("rpros","좋은 점",p.review?.pros)}${ta("rcons","아쉬운 점",p.review?.cons)}${inp("rsrc","후기 출처 링크",p.review?.src,'type="url" maxlength="500"')}</div>
-    <div class="grid2">${inp("dur","머무는 시간(분)",p.dur||DEF_DUR[p.cat]||60,'type="number" min="0" max="600"')}</div>
+    <div class="grid2">${inp("dur","머무는 시간(분)",p.dur||DEF_DUR[p.cat]||60,'type="number" min="0" max="600"')}${inp("shows","공연 시각 <small>쉼표로, 재즈바</small>",showsOf(p).map(x=>x.at).join(", "),'maxlength="40"')}</div>
+    <div class="panel stack"><span class="eyebrow">사진 (최대 3장 · 첫 줄이 카드 대표 사진)</span>
+      <label class="f"><small>한 줄에 하나: 이미지 주소(https) | 사진 설명 | 출처 표시 | 출처 링크. 해당 지점의 실제 사진이고 쓸 수 있는 사진만 넣어 주세요. 비우면 사진 칸이 접혀요.</small>
+        <textarea class="in" name="photos" rows="4">${esc(photosOf(p).map(x=>[x.url,x.cap||"",x.credit||"",x.src||""].join(" | ")).join("\n"))}</textarea></label></div>
     <div class="panel stack"><span class="eyebrow">함께 가기 좋은 곳</span>${pick("with",p.with)}</div>
     <div class="panel stack"><span class="eyebrow">같은 시간대라 하나만 골라도 되는 곳</span>${pick("alt",p.alt)}</div>
     <button class="btn block">저장</button>
@@ -598,6 +665,9 @@ async function vote(id,on,btn){
 
 document.addEventListener("click", async ev=>{
   const b=ev.target.closest("[data-act]"); if(!b) return; const act=b.dataset.act;
+  if(act==="zoom"){ const p=spot(b.dataset.id); const x=p&&photosOf(p)[Number(b.dataset.i)||0]; if(!x) return; const z=$("#zoom");
+    z.innerHTML=`<img src="${esc(x.url)}" alt="${esc(x.cap||p.name)}" referrerpolicy="no-referrer"><div class="zc">${esc(x.cap||"")}${x.credit?` · ${esc(x.credit)}`:""}<br>누르면 닫혀요</div>`; z.hidden=false; return; }
+  if(act==="zoom-close"){ b.hidden=true; b.innerHTML=""; return; }
   if(act==="sheet-bg"){ if(ev.target===b) closeSheet(); return; }
   if(act==="close") return closeSheet();
   if(act==="reload") return load();
@@ -672,8 +742,11 @@ document.addEventListener("submit", async ev=>{
         menu, budget:get("budget")?{v:get("budget"),unit:get("bunit")||"1인"}:undefined,
         resv5:get("r5")||get("r5ok")?{v:get("r5")||(get("r5ok")==="yes"?"5인 가능":"5인 어려움"),ok:get("r5ok")||null,type:get("r5-type")||"draft",src:get("r5-src")}:null,
         park:srcOf("park",get("park")), review:(get("rpros")||get("rcons"))?{pros:get("rpros"),cons:get("rcons"),src:get("rsrc")}:null,
-        dur:Number(get("dur"))||DEF_DUR[get("cat")]||60, with:pressed("with"), alt:pressed("alt")};
-      Object.keys(np).forEach(k=>{ if(np[k]===undefined||np[k]===null||(Array.isArray(np[k])&&!np[k].length)) delete np[k]; });
+        dur:Number(get("dur"))||DEF_DUR[get("cat")]||60, with:pressed("with"), alt:pressed("alt"),
+        photos:get("photos").split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(a=>safeUrl(a[0])).slice(0,3).map(([url,cap,credit,src])=>({url,cap:cap||"",credit:credit||"",src:safeUrl(src)||""})),
+        shows:get("shows")?get("shows").split(/[,\s]+/).filter(Boolean).map(at=>({days:(p.shows||[])[0]?.days??null,at})):p.shows};
+      if(np.shows&&np.shows.some(x=>tmin(x.at)==null)) return toast("공연 시각은 20:00 처럼 써 주세요.");
+      Object.keys(np).forEach(k=>{ if(k!=="photos"&&(np[k]===undefined||np[k]===null||(Array.isArray(np[k])&&!np[k].length))) delete np[k]; });
       await itemSave("spot",np); closeSheet(); await load(true); toast("저장했어요.");
     }
     else if(kind==="combo"){
@@ -684,13 +757,15 @@ document.addEventListener("submit", async ev=>{
   }catch(e){ adminFail(e); }
   finally{ if(btn&&btn.isConnected) btn.disabled=false; }
 });
-document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&S.sheet) closeSheet(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ const z=$("#zoom"); if(!z.hidden){ z.hidden=true; z.innerHTML=""; return; } if(S.sheet) closeSheet(); } });
+document.addEventListener("error",e=>{ const im=e.target; if(im?.tagName!=="IMG") return; const host=im.closest(".thumb,.gal figure"); if(!host) return;
+  BROKEN.add(im.getAttribute("src")); const gal=host.closest(".gal"); host.remove(); if(gal&&!gal.querySelector("figure")) gal.remove(); },true);
 document.addEventListener("focusout",()=>setTimeout(()=>{ if(!document.activeElement||!$("#app").contains(document.activeElement)) render(); },0));
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&S.me) load(true); });
 setInterval(()=>{ if(document.visibilityState==="visible"&&S.me&&!S.sheet) load(true); },15000);
 
 (async function init(){
-  render();
+  render(); await loadStatic();
   if(S.pin){ try{ S.admin=(await rpc("admin_ok",{p_pin:S.pin}))===true; }catch{} if(!S.admin){ S.pin=null; ss.del("pin"); } }
   load();
 })();
