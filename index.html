@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>결정장애 이씨의 최선 · 부산에서 먹고 놀 곳</title>
+<meta name="description" content="부산 1.16–18 · 먹고 놀 곳 투표">
+<meta property="og:title" content="결정장애 이씨의 최선 · 부산에서 먹고 놀 곳">
+<meta property="og:description" content="부산 1.16–18 · 링크 열고 내 이름 한 글자 누르고, 가고 싶은 곳을 여러 곳 골라 주세요!">
+<meta name="theme-color" content="#C2452D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 숙소 앱과 같은 골격(한 열 모바일, 아래에서 올라오는 시트) · 색은 '먹는 쪽' 산호빛 */
+:root{
+  --bg:#F6F1EC; --surface:#FFFFFF; --sunk:#EDE5DD; --ink:#24170F; --muted:#6E5F55; --line:#E0D5CB;
+  --accent:#C2452D; --accent-soft:#F8E2DA; --on-accent:#FFFFFF; --sea:#0A6C96; --sea-soft:#DCEDF5;
+  --mark:#F0B400; --on-mark:#2A1F00; --ok:#1D7F45; --ok-bg:#E1F3E8; --bad:#B9342A; --bad-bg:#FAE5E2; --warn:#8F4D00; --warn-bg:#FFF1D6;
+  --scrim:rgba(30,15,5,.45); --shadow:0 1px 2px rgba(36,23,15,.06),0 6px 18px rgba(36,23,15,.07);
+  --f-display:"Black Han Sans","IBM Plex Sans KR",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#17110D; --surface:#221913; --sunk:#1B140F; --ink:#F2E9E2; --muted:#B4A397; --line:#3A2D24;
+  --accent:#F08A6E; --accent-soft:#3D221A; --on-accent:#1E0B05; --sea:#55B6E0; --sea-soft:#16324A;
+  --mark:#F5C640; --on-mark:#231A00; --ok:#62CB8D; --ok-bg:#11301F; --bad:#F2867B; --bad-bg:#3A1816; --warn:#F2B65C; --warn-bg:#33250E;
+  --scrim:rgba(0,0,0,.6); --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25); color-scheme:dark}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);
+  padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:560px;margin:0 auto}
+h1,h2,h3{margin:0;line-height:1.25;text-wrap:balance}
+p{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)} .small{font-size:13px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--muted)}
+.top{position:sticky;top:0;z-index:6;background:var(--bg);padding:12px 0 8px}
+.top .bar{display:flex;align-items:center;gap:10px}
+.top .ttl{flex:1;min-width:0}
+.top .ttl b{display:block;font-family:var(--f-display);font-weight:400;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .ttl span{font-size:12.5px;color:var(--muted)}
+.iconbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.cats{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none;margin-right:calc(-1*max(16px,env(safe-area-inset-right,0px)))}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:600;font-size:13.5px}
+.cats button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.cats button .num{font-size:12px;opacity:.75}
+main{padding:10px 0 48px}
+section+section{margin-top:22px}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.sec-h h2{font-size:17px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.banner{border-radius:12px;padding:10px 14px;font-size:13.5px;background:var(--warn-bg);color:var(--warn);margin-bottom:14px}
+.banner.info{background:var(--sea-soft);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:12px 16px;font-weight:700;font-size:15px;background:var(--accent);color:var(--on-accent);min-height:46px;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.btn.quiet{background:var(--sunk);color:var(--ink)}
+.btn.danger{background:transparent;color:var(--bad);border:1.5px solid var(--bad)}
+.btn.block{width:100%}
+.btn.sm{min-height:36px;padding:7px 12px;font-size:13.5px;border-radius:10px}
+.btn:disabled{opacity:.6}
+.link{border:0;background:none;color:var(--accent);font-weight:600;padding:0;font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;border-radius:999px;padding:3px 9px;background:var(--sunk);white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.rec{background:var(--mark);color:var(--on-mark)} .chip.acc{background:var(--accent-soft);color:var(--accent)} .chip.sea{background:var(--sea-soft);color:var(--sea)}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:5px;padding:0 5px;margin-left:4px;vertical-align:1px;white-space:nowrap}
+.tag.official{background:var(--ok-bg);color:var(--ok)} .tag.tourism{background:var(--sea-soft);color:var(--sea)} .tag.review{background:var(--sunk);color:var(--muted)} .tag.draft{background:var(--warn-bg);color:var(--warn)} .tag.est{background:var(--sea-soft);color:var(--sea)}
+.tbc{color:var(--warn);font-weight:700}
+.hero{padding:24px 0 6px}
+.hero h1{font-family:var(--f-display);font-weight:400;font-size:32px;letter-spacing:-.01em}
+.hero .sub{margin-top:8px;color:var(--accent);font-weight:700;font-size:16px}
+.pick{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.pick button{border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:18px 12px;font-size:20px;font-weight:700;text-align:left;min-width:0}
+.pick button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13.5px;font-weight:600}
+label.f small{font-weight:400;color:var(--muted)}
+.in{width:100%;border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+.in:focus{border-color:var(--accent);outline:none}
+textarea.in{min-height:70px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2>*{min-width:0}
+.toggle{display:inline-flex;align-items:center;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 10px;font-weight:600;font-size:12.5px}
+.toggle[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.dash{border-top:1.5px dashed var(--line);margin:10px 0}
+.vrow{display:grid;grid-template-columns:1fr auto;gap:5px 10px;padding:9px 0;border-top:1px solid var(--line)}
+.vrow:first-child{border-top:0;padding-top:0} .vrow>*{min-width:0}
+.vrow .tr{grid-column:1/-1;height:7px;border-radius:6px;background:var(--sunk);overflow:hidden}
+.vrow .tr i{display:block;height:100%;background:var(--accent);border-radius:6px;transition:width .3s}
+.vrow.lead .tr i{background:var(--mark)}
+/* 장소 카드 */
+.cards{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:9px;box-shadow:var(--shadow);min-width:0}
+.card.mine{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok-bg),var(--shadow)}
+.card h3{font-size:17.5px;overflow-wrap:anywhere}
+.card .head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.card .head>div{min-width:0}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.facts>div{background:var(--sunk);border-radius:10px;padding:7px 8px;min-width:0;font-size:13px;line-height:1.35}
+.facts .k{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.facts .v{overflow-wrap:anywhere}
+.vote{display:grid;grid-template-columns:1fr auto;gap:8px}
+.picked{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--ok-bg);color:var(--ok);border-radius:12px;padding:10px 12px;font-weight:700}
+.picked .link{color:var(--ok);text-decoration:underline;font-size:13.5px}
+.kv{display:grid;grid-template-columns:5.2em 1fr;gap:7px 10px;font-size:14px;margin:0}
+.kv dt{color:var(--muted);font-size:13px} .kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.menu{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.menu li{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.menu li span:first-child{min-width:0}
+.minis{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.mini{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 11px;font-size:14px}
+.mini>span:first-child{min-width:0}
+.combo{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.combo.fixed{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok-bg)}
+.combo.auto{background:var(--accent-soft);border-color:transparent}
+.steps{list-style:none;margin:4px 0 0;padding:0 0 0 12px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.steps li{display:grid;grid-template-columns:3.2em 1fr;gap:8px;align-items:baseline}
+.steps li>div{min-width:0}
+.steps time{font-size:13px;color:var(--muted)}
+.warn{margin:0;padding:8px 10px 8px 26px;background:var(--warn-bg);color:var(--warn);border-radius:10px;font-size:13px;display:flex;flex-direction:column;gap:3px}
+.info{margin:0;padding:8px 10px;background:var(--sea-soft);border-radius:10px;font-size:13px}
+.steprow{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.trio{display:grid;grid-template-columns:1fr 5em 40px;gap:6px}
+.trio>*{min-width:0}
+.x{border:0;background:var(--sunk);border-radius:8px;font-size:18px;color:var(--muted)}
+.sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:var(--scrim)}
+.sheet .pn{background:var(--bg);width:100%;max-width:600px;max-height:94%;border-radius:20px 20px 0 0;overflow:auto;overscroll-behavior:contain;
+  padding:0 max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheet .sh{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:10px;padding:14px 0 10px;z-index:2}
+.sheet .sh h2{flex:1;font-size:18px;min-width:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:calc(100% - 32px);box-shadow:var(--shadow)}
+.empty{border:1.5px dashed var(--line);border-radius:14px;padding:20px 16px;text-align:center;color:var(--muted);font-size:14px}
+footer{padding:8px 0 28px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+@media (max-width:360px){ .facts{grid-template-columns:1fr 1fr} }
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<div id="top"></div>
+<main class="wrap" id="app" aria-live="polite"></main>
+<footer class="wrap"><a class="small" href="https://drunkenggang-dev.github.io/busan-stay-vote/" target="_blank" rel="noopener">숙소 투표 앱 열기 ↗</a><button class="link small" data-act="admin">총무 모드</button></footer>
+<div id="sheet"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+/* ===== 여행 설정 ===== */
+const QS = new URLSearchParams(location.search);
+const TRIPS = {
+  busan: { name:"부산 2박 3일", start:"2027-01-16", days:3, members:["지원","수향","해림","희주","관섭"] },
+  test:  { name:"[테스트] 먹고 놀 곳 검증", start:"2027-01-16", days:3, members:["가람","나래","다솜","라온","마루"] }
+};
+const TRIP_KEY = QS.get("t")==="test" ? "test" : "busan";
+const T = TRIPS[TRIP_KEY]; const N = T.members.length;
+const MOCK = QS.get("mock")==="1";             // 로컬 검증용: 서버 대신 이 브라우저에 저장
+const CFG = window.APP_CONFIG || {};
+const nick = n => Array.from(String(n||""))[0] || "";
+const CATS = [["hoe","횟집"],["bar","칵테일바"],["china","중국집"],["cafe","카페"],["food","맛집"],["tour","관광·핫플"]];
+const CAT = Object.fromEntries(CATS);
+const ZONES = {g:"광안리·민락", n:"남천·광안동", y:"수영·망미", h:"해운대·청사포", s:"부산역"};
+const ZONE_PLAN = {g:{title:"광안리 저녁",start:"16:00"}, h:{title:"해운대 낮",start:"12:00"}, y:{title:"수영·망미 오후",start:"15:00"}, n:{title:"남천 한 끼",start:"12:00"}, s:{title:"부산역 귀가길",start:"12:00"}};
+const ZONE_GAP = {gg:10,nn:10,yy:10,hh:15,ss:10, gn:15,gy:15,gh:30,gs:40, ny:15,nh:35,ns:30, yh:25,ys:35, hs:45};   // 구역 간 대략 이동(분), 배치 경고용
+const zoneGap = (a,b) => (a&&b) ? (ZONE_GAP[a+b] ?? ZONE_GAP[b+a] ?? 30) : 0;
+const DEF_DUR = {hoe:100,bar:90,china:60,cafe:60,food:70,tour:60};
+const MEAL = ["hoe","china","food"];
+const KENT_KEY = "agoda:kent-hotel-gwangalli-by-kensington";
+const SRC = {official:"매장 공식", tourism:"공식 관광 자료", review:"후기", draft:"초안 · 출처 확인 전"};
+const WD = ["일","월","화","수","목","금","토"];
+
+/* ===== 유틸 ===== */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl = u => (typeof u==="string" && /^https:\/\/[^\s"'<>]+$/i.test(u.trim())) ? u.trim() : null;
+const ls = { get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch{ return d; } },
+             set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch{} },
+             del(k){ try{ localStorage.removeItem(k); }catch{} } };
+const ss = { get(k){ try{ return sessionStorage.getItem(k); }catch{ return null; } }, set(k,v){ try{ sessionStorage.setItem(k,v); }catch{} }, del(k){ try{ sessionStorage.removeItem(k); }catch{} } };
+function rid(n=10){ const a="abcdefghijklmnopqrstuvwxyz0123456789"; let s=""; for(const x of crypto.getRandomValues(new Uint8Array(n))) s+=a[x%36]; return s; }
+function pd(s){ const [y,m,d]=String(s).split("-").map(Number); return new Date(y,m-1,d); }
+function fd(s){ const d=pd(s); return `${d.getMonth()+1}.${d.getDate()}(${WD[d.getDay()]})`; }
+function addDays(s,n){ const d=pd(s); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true,2800); }
+const normName = s => String(s||"").toLowerCase().replace(/[^a-z0-9가-힣]/g,"");
+const tmin = t => { const m=String(t||"").match(/^(\d{1,2}):(\d{2})$/); return m ? (+m[1])*60+(+m[2]) : null; };
+const tfmt = m => `${String(Math.floor(m/60)%24).padStart(2,"0")}:${String(((m%60)+60)%60).padStart(2,"0")}`;
+const tag = (type,src) => { const t=SRC[type]?type:"draft"; const u=safeUrl(src); return u ? `<a class="tag ${t}" href="${esc(u)}" target="_blank" rel="noopener">${SRC[t]} ↗</a>` : `<span class="tag ${t}">${SRC[t]}</span>`; };
+const need = '<span class="tbc">확인 필요</span>';
+
+/* ===== 서버 ===== */
+const configured = MOCK || !!(CFG.supabaseUrl && CFG.supabaseKey);
+async function api(path, body, method="POST"){
+  if(MOCK) return mockApi(path, body, method);
+  const h={"apikey":CFG.supabaseKey,"Content-Type":"application/json"};
+  if(!String(CFG.supabaseKey).startsWith("sb_")) h.Authorization="Bearer "+CFG.supabaseKey;
+  const r=await fetch(CFG.supabaseUrl.replace(/\/+$/,"")+path,{method,headers:h,body:body?JSON.stringify(body):undefined,cache:"no-store"});
+  const txt=await r.text(); let j=null; try{ j=txt?JSON.parse(txt):null; }catch{}
+  if(!r.ok){ const e=new Error((j&&(j.message||j.error))||r.statusText); e.status=r.status; e.body=j; throw e; }
+  return j;
+}
+const rpc=(fn,args)=>api("/rest/v1/rpc/"+fn,args);
+
+/* 로컬 검증 모드(?mock=1): eat_* 함수와 같은 규칙을 이 브라우저 저장소로 흉내 냄 */
+let MOCKDB=null;
+async function mockApi(path, body, method){
+  if(!MOCKDB){ MOCKDB=ls.get("mockdb",null); if(!MOCKDB){ const seed=await (await fetch("dev/seed.json",{cache:"no-store"})).json(); MOCKDB={items:seed.items,votes:[],cands:seed.cands}; } }
+  const save=()=>ls.set("mockdb",MOCKDB); const tr=TRIP_KEY;
+  if(method==="GET" && path.startsWith("/rest/v1/eat_items")) return MOCKDB.items.filter(i=>i.trip===tr).sort((a,b)=>a.sort-b.sort);
+  if(method==="GET" && path.startsWith("/rest/v1/candidates")) return MOCKDB.cands;
+  const fn=path.split("/").pop(); const b=body||{};
+  const isSpot=id=>MOCKDB.items.some(i=>i.trip===tr&&i.kind==="spot"&&i.id===id);
+  if(fn==="eat_toggle"){ if(!T.members.includes(b.p_voter)) throw new Error("unknown voter");
+    MOCKDB.votes=MOCKDB.votes.filter(v=>!(v.trip===tr&&v.voter===b.p_voter&&v.sid===b.p_sid));
+    if(b.p_on){ if(!isSpot(b.p_sid)) throw new Error("unknown spot"); MOCKDB.votes.push({trip:tr,voter:b.p_voter,sid:b.p_sid}); } save(); return null; }
+  if(fn==="eat_clear"){ MOCKDB.votes=MOCKDB.votes.filter(v=>!(v.trip===tr&&v.voter===b.p_voter)); save(); return null; }
+  const live=MOCKDB.votes.filter(v=>v.trip===tr&&isSpot(v.sid));
+  if(fn==="eat_totals"){ const c={}; live.forEach(v=>c[v.sid]=(c[v.sid]||0)+1); return Object.entries(c).map(([sid,votes])=>({sid,votes})); }
+  if(fn==="eat_participants") return new Set(live.map(v=>v.voter)).size;
+  if(fn==="admin_ok") return b.p_pin==="mock";
+  if(fn==="eat_admin_upsert"){ if(b.p_pin!=="mock") throw new Error("bad pin"); const ex=MOCKDB.items.find(i=>i.trip===tr&&i.kind===b.p_kind&&i.id===b.p_id);
+    if(ex) ex.data=b.p_data; else MOCKDB.items.push({trip:tr,kind:b.p_kind,id:b.p_id,data:b.p_data,sort:b.p_sort}); save(); return null; }
+  if(fn==="eat_admin_delete"){ if(b.p_pin!=="mock") throw new Error("bad pin"); MOCKDB.items=MOCKDB.items.filter(i=>!(i.trip===tr&&i.kind===b.p_kind&&i.id===b.p_id));
+    if(b.p_kind==="spot") MOCKDB.votes=MOCKDB.votes.filter(v=>!(v.trip===tr&&v.sid===b.p_id)); save(); return null; }
+  throw new Error("mock: "+path);
+}
+
+/* ===== 상태 ===== */
+const S = { spots:[], combos:[], cands:[], tot:{}, voters:0, loaded:false, err:null, sheet:null,
+  me: ls.get("me:"+TRIP_KEY,null), pin: ss.get("pin"), admin:false,
+  cat: ls.get("cat:"+TRIP_KEY,"all"), origin: ls.get("origin",null) };
+if(S.me && !T.members.includes(S.me)) S.me=null;
+
+async function load(silent){
+  if(!configured){ S.err="config"; render(); return; }
+  try{
+    const [items,tot,np]=await Promise.all([
+      api(`/rest/v1/eat_items?trip=eq.${TRIP_KEY}&select=kind,id,data,sort&order=sort.asc`,null,"GET"),
+      rpc("eat_totals",{p_trip:TRIP_KEY}),
+      rpc("eat_participants",{p_trip:TRIP_KEY})
+    ]);
+    const all=(items||[]).map(x=>({id:x.id,kind:x.kind,sort:x.sort,...(x.data||{})}));
+    S.spots=all.filter(x=>x.kind==="spot"); S.combos=all.filter(x=>x.kind==="combo");
+    S.tot=Object.fromEntries((tot||[]).map(x=>[x.sid,x.votes])); S.voters=Number(np)||0;
+    S.loaded=true; S.err=null;
+  }catch(e){ S.err = S.loaded ? "stale" : (e.status===404||/eat_|schema cache/.test(e.message||"") ? "setup" : "load"); if(!silent) console.warn(e); }
+  if(!S.cands.length){ try{ const c=await api(`/rest/v1/candidates?trip=eq.busan&select=id,data,sort&order=sort.asc`,null,"GET"); S.cands=(c||[]).map(x=>({id:x.id,...(x.data||{})})); }catch{} }
+  render();
+}
+
+/* --- 내 선택 (이 휴대폰 기억용. 서버에는 누가 골랐는지 읽는 길이 없음) --- */
+const pkKey = () => `picks:${TRIP_KEY}:${S.me}`;
+function myPicks(){ if(!S.me) return []; const a=ls.get(pkKey(),[]); return (Array.isArray(a)?a:[]).filter(id=>!S.loaded||spot(id)); }
+function setPicks(a){ ls.set(pkKey(),[...new Set(a)]); }
+const spot = id => S.spots.find(x=>x.id===id) || null;
+const sv = id => S.tot[id] || 0;
+
+/* --- 출발 숙소: 주소가 확인된 숙소만 길찾기 출발지로 --- */
+const addrOk = c => !!c && /로\s*\d+/.test(String(c.addr||""));
+const cleanAddr = a => String(a||"").replace(/\s*\(.*\)\s*$/,"").trim();
+function originCand(){ return S.cands.find(c=>c.id===S.origin) || S.cands.find(c=>c.key===KENT_KEY) || null; }
+const originName = c => c ? (c.name||"숙소") : "켄트호텔 광안리";
+const isKent = c => !c || c.key===KENT_KEY;            // 숙소 목록을 못 불러와도 기본은 켄트호텔
+function spotQuery(p){ return p.mapQ || [p.name,p.area,"부산"].filter(Boolean).join(" "); }
+function mapUrl(p){ return safeUrl(p.mapUrl) || "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.addr?.v ? `${p.name} ${p.addr.v}` : spotQuery(p)); }
+function dirUrl(p){
+  const c=originCand(); const u=new URL("https://www.google.com/maps/dir/"); u.searchParams.set("api","1");
+  if(c && addrOk(c)) u.searchParams.set("origin",cleanAddr(c.addr)); else if(!c) u.searchParams.set("origin","부산 수영구 광안해변로 229");
+  u.searchParams.set("destination", p.addr?.v ? `${p.name} ${p.addr.v}` : spotQuery(p));
+  if(isKent(c) && p.kent?.mode) u.searchParams.set("travelmode", p.kent.mode==="도보"?"walking":"driving");
+  return u.toString();
+}
+function travelShort(p){
+  if(isKent(originCand()) && p.kent?.t) return `${esc(p.kent.mode||"")} ${esc(p.kent.t.replace(/\s*\(.*\)/,""))} <span class="tag est">예상</span>`;
+  return `<a href="${esc(dirUrl(p))}" target="_blank" rel="noopener">길찾기 ↗</a>`;
+}
+function travelLong(p){
+  const c=originCand();
+  if(isKent(c) && p.kent?.t) return `${esc(p.kent.mode||"")} 편도 ${esc(p.kent.t)} <span class="tag est">예상</span> <a class="small" href="${esc(dirUrl(p))}" target="_blank" rel="noopener">지도 길찾기 ↗</a>`;
+  return `시간 정보 없음 · <a href="${esc(dirUrl(p))}" target="_blank" rel="noopener">지도 길찾기 ↗</a>${c&&!addrOk(c)?` <span class="small muted">(${esc(originName(c))} 주소가 확정 전이라 출발지는 지도에서 직접 지정)</span>`:""}`;
+}
+function closedShort(p){
+  const h=p.hours; if(!h||!h.v) return need;
+  const t=h.closed ? (/무휴/.test(h.closed)?"연중무휴":`${h.closed} 휴무`) : h.v;
+  return `${esc(t.length>16?t.slice(0,15)+"…":t)}${h.type==="draft"?' <span class="tbc">· 확인</span>':""}`;
+}
+function costShort(p){
+  if(p.budget?.v) return `${esc(p.budget.unit||"1인")} ${esc(p.budget.v)} <span class="tag draft" title="계획용 예산">예산</span>`;
+  const m=(p.menu||[])[0]; if(m) return `${esc(m.item)} ${esc(m.price)}/${esc(m.unit||"")}`;
+  return need;
+}
+function confirmed(x){ return x && x.v ? `${esc(x.v)}${tag(x.type,x.src)}` : need; }
+
+/* --- 같이 갈 곳 / 같은 시간대 대안 --- */
+const withList = p => (p.with||[]).map(spot).filter(Boolean);
+function altList(p){
+  const out=(p.alt||[]).map(spot).filter(Boolean);
+  S.spots.filter(x=>x.id!==p.id && x.cat===p.cat && x.zone===p.zone).sort((a,b)=>sv(b.id)-sv(a.id)).forEach(x=>{ if(!out.includes(x)) out.push(x); });
+  return out.slice(0,4);
+}
+
+/* ===== 화면 ===== */
+function render(){
+  const a=document.activeElement; if(a && $("#app").contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+  $("#top").innerHTML = S.me ? `<div class="top"><div class="wrap"><div class="bar"><div class="ttl"><b>부산에서 먹고 놀 곳</b><span>결정장애 이씨의 최선 · ${esc(fd(T.start))}–${esc(fd(addDays(T.start,T.days-1)))}${TRIP_KEY==="test"?" · 테스트":""}${MOCK?" · 로컬 검증":""}</span></div>
+    <button class="iconbtn" data-act="switch">● ${esc(nick(S.me))}${S.admin?" · 총무":""}</button></div>
+    ${S.loaded?`<div class="cats" role="group" aria-label="분류">${[["all","전체"],...CATS].map(([k,l])=>`<button data-act="cat" data-cat="${k}" aria-pressed="${S.cat===k}">${l} <span class="num">${k==="all"?S.spots.length:S.spots.filter(p=>p.cat===k).length}</span></button>`).join("")}<button data-act="to-combos">동선 ↓</button></div>`:""}</div></div>` : "";
+  $("#app").innerHTML = S.me ? viewMain() : viewPick();
+  if(S.sheet?.live) renderSheet();
+}
+function viewPick(){
+  return `<section class="hero"><span class="eyebrow">${esc(T.name)}</span><h1>결정장애 이씨의 최선</h1><p class="sub">부산에서 먹고 놀 곳 · 1.16–18</p></section>
+  <section><p style="margin-bottom:12px">누구세요? 내 이름 한 글자를 누르면 바로 고를 수 있어요.</p>
+    <div class="pick">${T.members.map(n=>`<button data-act="me" data-name="${esc(n)}">${esc(nick(n))}</button>`).join("")}</div>
+    <p class="muted small" style="margin-top:12px">가입·로그인은 필요 없어요. 이 휴대폰은 고른 이름을 기억해요. 누가 어디를 골랐는지는 아무에게도 보이지 않고, 장소별 득표수만 보여요.</p></section>`;
+}
+function banner(){
+  if(S.err==="config") return `<div class="banner">아직 저장소가 연결되지 않았어요. 총무가 설정을 마치면 열려요.</div>`;
+  if(S.err==="setup") return `<div class="banner">총무가 저장소 설정(SQL)을 마치면 장소가 보여요. 조금만 기다려 주세요.</div>`;
+  if(S.err==="load") return `<div class="banner">장소 정보를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. <button class="link small" data-act="reload">다시 시도</button></div>`;
+  if(S.err==="stale") return `<div class="banner">연결이 불안정해서 최신 득표가 아닐 수 있어요.</div>`;
+  return MOCK?`<div class="banner info">로컬 검증 모드예요. 표는 이 브라우저에만 저장돼요.</div>`:"";
+}
+function viewMain(){
+  if(!S.loaded) return banner()+(S.err?"":`<p class="muted">불러오는 중…</p>`);
+  const mine=myPicks(); const ranked=S.spots.filter(p=>sv(p.id)>0).sort((a,b)=>sv(b.id)-sv(a.id)||a.sort-b.sort);
+  const max=ranked[0]?sv(ranked[0].id):0; const list=S.cat==="all"?S.spots:S.spots.filter(p=>p.cat===S.cat);
+  const oc=originCand();
+  return `${banner()}
+  <section><div class="sec-h"><h2>투표 현황</h2><span class="chip ${S.voters===N?"ok":"acc"} num">${S.voters}/${N}명 참여</span></div>
+    <div class="panel">
+      ${ranked.length?ranked.slice(0,8).map(p=>{ const n=sv(p.id);
+        return `<div class="vrow ${n===max?"lead":""}"><span><button class="link" data-act="open" data-id="${esc(p.id)}" style="color:inherit;text-align:left"><b>${esc(p.name)}</b></button> <span class="chip">${esc(CAT[p.cat]||"")}</span>${mine.includes(p.id)?' <span class="chip ok">✓ 내 선택</span>':""}</span><span class="num"><b>${n}</b>표</span><span class="tr"><i style="width:${Math.round(n/N*100)}%"></i></span></div>`; }).join("")
+        :`<p class="muted small">아직 표가 없어요. 아래 카드에서 ‘가고 싶어요’를 여러 곳 눌러 주세요.</p>`}
+      ${ranked.length>8?`<p class="muted small" style="margin-top:6px">외 ${ranked.length-8}곳에도 표가 있어요.</p>`:""}
+      <div class="dash"></div>
+      <div class="spread"><p class="small" style="min-width:0"><b>${esc(nick(S.me))}</b>의 ‘가고 싶어요’ <b class="num">${mine.length}</b>곳</p>${mine.length?`<button class="btn sm quiet" data-act="clear" style="flex:none">모두 취소</button>`:""}</div>
+      <p class="muted small" style="margin-top:4px">여러 곳 골라도 참여 인원은 한 명으로 세요. 누가 어디를 골랐는지는 공개되지 않아요.</p>
+    </div></section>
+  <section><div class="panel stack" style="gap:6px;padding:12px 14px">
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px"><span style="flex:none">출발 숙소</span>
+        <select class="in" data-origin style="min-height:38px;padding:6px 10px;font-size:15px">${S.cands.length?S.cands.map(c=>`<option value="${esc(c.id)}" ${oc&&oc.id===c.id?"selected":""}>${esc(c.name||"이름 확인 전")}${addrOk(c)?"":" · 주소 미확정"}</option>`).join(""):`<option>켄트호텔 광안리 (기본)</option>`}</select></label>
+      <p class="muted small">${isKent(oc)?"이동시간은 켄트호텔 광안리 출발 일정용 편도 추정이라 ‘예상’으로 표시해요.":"이 숙소 기준 이동시간은 확인 전이라 길찾기 버튼으로 보여요."}${oc&&!addrOk(oc)?" 주소가 확정되지 않은 숙소라 길찾기 출발지로 넣지 않아요.":""}</p>
+  </div></section>
+  <section><div class="sec-h"><h2>${S.cat==="all"?"전체 후보":esc(CAT[S.cat])} <span class="muted num" style="font-weight:500">${list.length}</span></h2>${S.admin?`<button class="link small" data-act="add">+ 지도 링크로 추가</button>`:""}</div>
+    <div class="cards">${list.map(card).join("")||`<div class="empty">이 분류의 후보가 아직 없어요.</div>`}</div>
+  </section>
+  ${combosHtml()}`;
+}
+function card(p){
+  const mine=myPicks().includes(p.id); const n=sv(p.id);
+  return `<article class="card ${mine?"mine":""}" id="sp-${esc(p.id)}">
+    <div class="head"><div><div class="row" style="gap:5px;margin-bottom:4px"><span class="chip acc">${esc(CAT[p.cat]||"장소")}</span><span class="chip num">${n}표</span></div>
+      <h3>${esc(p.name||"이름 확인 전")}</h3><span class="muted small">${esc(p.area||"")}${p.line?` · ${esc(p.line)}`:""}</span></div></div>
+    <div class="facts">
+      <div><span class="k">${esc(isKent(originCand())?"켄트에서":"숙소에서")}</span><span class="v">${travelShort(p)}</span></div>
+      <div><span class="k">휴무</span><span class="v">${closedShort(p)}</span></div>
+      <div><span class="k">비용</span><span class="v">${costShort(p)}</span></div>
+    </div>
+    ${mine?`<div class="picked"><span>✓ 가고 싶어요 · 지금 ${n}표</span><button class="link" data-act="unvote" data-id="${esc(p.id)}">선택 취소</button></div>`
+      :`<button class="btn block" data-act="vote" data-id="${esc(p.id)}">가고 싶어요</button>`}
+    <div class="row"><button class="btn sm quiet" data-act="open" data-id="${esc(p.id)}">상세 · 함께 갈 곳</button><a class="btn sm ghost" href="${esc(mapUrl(p))}" target="_blank" rel="noopener">지도 ↗</a></div>
+  </article>`;
+}
+function miniRow(p){ return `<button class="mini" data-act="open" data-id="${esc(p.id)}"><span><b>${esc(p.name)}</b> <span class="muted small">${esc(CAT[p.cat]||"")} · ${esc(p.area||"")}</span>${myPicks().includes(p.id)?' <span class="chip ok">✓</span>':""}</span><span class="num small">${sv(p.id)}표 ›</span></button>`; }
+
+/* ===== 동선 ===== */
+const stepName = s => s.sid ? (spot(s.sid)?.name || "(삭제된 장소)") : (s.text||"");
+const sortSteps = st => (st||[]).slice().sort((a,b)=>(tmin(a.at)??0)-(tmin(b.at)??0));
+function comboAlts(c,s){ const ids=[...new Set([...(c.alts?.[s.sid]||[]), ...((spot(s.sid)||{}).alt||[])])].filter(x=>x!==s.sid); return ids.map(spot).filter(Boolean).sort((a,b)=>sv(b.id)-sv(a.id)); }
+function combosHtml(){
+  const fixed=S.combos.filter(c=>c.status==="fixed"), draft=S.combos.filter(c=>c.status!=="fixed");
+  return `<section id="combos"><div class="sec-h"><h2>추천 동선</h2>${S.admin?`<button class="link small" data-act="combo-new">+ 새 동선</button>`:""}</div>
+    <p class="muted small" style="margin-bottom:10px">투표는 모두 저장돼요. 총무가 표를 보고 동선이 맞는 조합을 일정으로 확정해요.</p>
+    ${fixed.length?`<span class="eyebrow">확정 일정</span><div class="stack" style="gap:10px;margin:6px 0 14px">${sortCombos(fixed).map(comboCard).join("")}</div>`:""}
+    <div class="stack" style="gap:10px">${sortCombos(draft).map(comboCard).join("")}</div>
+    ${autoHtml()}
+  </section>`;
+}
+const sortCombos = cs => cs.slice().sort((a,b)=>(a.day||"9").localeCompare(b.day||"9")||(tmin(sortSteps(a.steps)[0]?.at)??0)-(tmin(sortSteps(b.steps)[0]?.at)??0));
+function comboCard(c){
+  const steps=sortSteps(c.steps); const warns=S.admin?comboWarnings(c):[]; const infos=comboInfos(c);
+  return `<div class="combo ${c.status==="fixed"?"fixed":""}">
+    <div class="spread"><b>${esc(c.title||"동선")}</b><span class="chip ${c.status==="fixed"?"ok":""}">${c.status==="fixed"?"일정 확정":"추천"}</span></div>
+    <span class="muted small">${c.day?esc(fd(c.day)):"날짜 미정"}</span>
+    <ol class="steps">${steps.map(s=>{ const p=s.sid&&spot(s.sid); const alts=p?comboAlts(c,s):[]; const better=p?alts.filter(a=>sv(a.id)>sv(p.id)):[];
+      return `<li><time class="num">${esc(s.at||"")}</time><div>${p?`<button class="link" data-act="open" data-id="${esc(p.id)}" style="color:inherit;text-align:left"><b>${esc(p.name)}</b></button> <span class="num small muted">${sv(p.id)}표</span>`:`<b>${esc(stepName(s))}</b>`}
+        ${alts.length?`<div class="small muted">또는 ${alts.map(a=>`${esc(a.name)} <span class="num">${sv(a.id)}표</span>`).join(" · ")}${better.length?` <span class="chip rec" style="padding:1px 7px">득표 더 많은 대안</span>`:""}</div>`:""}</div></li>`; }).join("")}</ol>
+    ${c.note?`<p class="small muted">${esc(c.note)}</p>`:""}
+    ${infos.length?`<div class="info">${infos.map(esc).join("<br>")}</div>`:""}
+    ${S.admin?`${warns.length?`<ul class="warn">${warns.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:`<p class="small" style="color:var(--ok)">배치 경고 없음</p>`}
+      <div class="row"><button class="btn sm" data-act="combo-edit" data-id="${esc(c.id)}">시간·장소 바꾸기</button><button class="btn sm ${c.status==="fixed"?"quiet":"ghost"}" data-act="combo-fix" data-id="${esc(c.id)}">${c.status==="fixed"?"확정 취소":"일정에 확정"}</button></div>`:""}
+  </div>`;
+}
+/* 동선별 안내(누구에게나): 동백섬까지 넣을 시간 / 열차 시간 여유 */
+function comboInfos(c){
+  const out=[]; const st=sortSteps(c.steps).filter(s=>tmin(s.at)!=null);
+  if(c.extra?.sid && st.length){ const x=spot(c.extra.sid); const last=st[st.length-1]; const lp=last.sid&&spot(last.sid);
+    if(x){ const end=tmin(last.at)+(Number(last.dur)||0)+zoneGap(lp?.zone,x.zone)+(x.dur||60);
+      const next=c.day?S.combos.filter(o=>o.id!==c.id&&o.day===c.day&&o.status==="fixed").map(o=>sortSteps(o.steps)[0]).filter(s=>s&&tmin(s.at)!=null&&tmin(s.at)>tmin(last.at)).sort((a,b)=>tmin(a.at)-tmin(b.at))[0]:null;
+      out.push(`${x.name}까지 넣으면 약 ${tfmt(end)} 종료 (구역 간 대략 이동 포함)${next?(end+10>tmin(next.at)?` → 다음 확정 일정 ${next.at}과 겹쳐요. 빼는 걸 추천`:` → 다음 확정 일정 ${next.at} 전에 끝나요`):""}`); } }
+  const train=st.find(s=>s.train); if(train){ const i=st.indexOf(train); const prev=st[i-1]; if(prev){ const gap=tmin(train.at)-(tmin(prev.at)+(Number(prev.dur)||0));
+    if(gap<45) out.push(`열차까지 여유 ${gap}분 · 촉박해요. ${stepName(prev)}은(는) 포장을 추천`); else out.push(`열차까지 여유 ${gap}분`); } }
+  return out;
+}
+/* 득표가 모이면 같은 구역 인기 후보를 묶어 제안 */
+function autoCombos(){
+  const out=[];
+  for(const z of Object.keys(ZONES)){
+    const voted=S.spots.filter(p=>p.zone===z && sv(p.id)>0).sort((a,b)=>sv(b.id)-sv(a.id)); if(voted.length<2) continue;
+    const top=f=>voted.find(f);
+    const seq=[...new Set([top(p=>p.cat==="cafe"||(p.cat==="tour"&&!p.fixed)), top(p=>MEAL.includes(p.cat)), top(p=>p.fixed), top(p=>p.cat==="bar")].filter(Boolean))];
+    if(seq.length>=2) out.push({zone:z,title:ZONE_PLAN[z]?.title||ZONES[z],items:seq});
+  }
+  return out;
+}
+function autoHtml(){
+  const a=autoCombos(); if(!a.length) return `<p class="muted small" style="margin-top:12px">득표가 모이면 같은 동네의 인기 후보를 묶은 동선이 여기에 자동으로 떠요.</p>`;
+  return `<div class="stack" style="gap:10px;margin-top:14px"><span class="eyebrow">득표로 묶은 추천</span>${a.map((x,i)=>`<div class="combo auto"><b>${esc(x.title)}: ${x.items.map(p=>esc(p.cat==="tour"?p.name:CAT[p.cat])).join(" → ")}</b>
+    <span class="small">${x.items.map(p=>`${esc(p.name)} <span class="num muted">${sv(p.id)}표</span>`).join(" → ")}</span>
+    ${S.admin?`<button class="btn sm ghost" data-act="auto-save" data-i="${i}" style="align-self:flex-start">이 묶음을 동선으로 저장</button>`:""}</div>`).join("")}</div>`;
+}
+/* 총무 배치 경고: 휴무 · 예약/고정 시각 · 시간 겹침 · 이동 부족 · 같은 날 하나만 */
+function comboWarnings(c, all=S.combos){
+  const W=[]; if(!c.day) W.push("날짜가 정해지지 않았어요.");
+  const d=c.day?pd(c.day):null; const dow=d?d.getDay():null, nth=d?Math.ceil(d.getDate()/7):null; const lastDay=addDays(T.start,T.days-1);
+  (c.steps||[]).filter(s=>tmin(s.at)==null).forEach(s=>W.push(`${stepName(s)}: 시간을 넣어 주세요.`));
+  const st=sortSteps(c.steps).filter(s=>tmin(s.at)!=null);
+  for(const s of st){ const p=s.sid&&spot(s.sid); if(!p) continue;
+    if(d){
+      if((p.closed||[]).includes(dow)) W.push(`휴무: ${p.name}은(는) ${WD[dow]}요일 휴무 안내가 있어요.`);
+      if(p.days && !p.days.includes(dow)) W.push(`운영일: ${p.name}은(는) ${p.days.map(x=>WD[x]).join("·")}요일 일정이에요.`);
+      (p.nth||[]).forEach(r=>{ if(r.dow===dow && r.n===nth) W.push(`휴무: ${p.name}은(는) 매월 ${r.n}째 ${WD[r.dow]}요일 휴관이에요.`); });
+      if(!p.hours?.v || p.hours.type==="draft") W.push(`영업일 확인 필요: ${p.name}`);
+      if(c.day===lastDay && p.zone==="h") W.push(`귀가일 동선: ${p.name}(해운대 쪽)은 일요일로 옮기는 걸 추천해요.`);
+    }
+    if(p.fixed && !p.fixed.includes(s.at)) W.push(`고정 시각: ${p.name}은(는) ${p.fixed.join("·")} 회차예요 (지금 ${s.at}).`);
+    if(["hoe","bar","china","food"].includes(p.cat) && p.resv5?.ok!=="yes") W.push(`예약 시각 확인: ${p.name} 5인 자리·예약이 확인 전이에요 (${s.at}).`);
+  }
+  for(let i=1;i<st.length;i++){ const a=st[i-1], b=st[i]; const end=tmin(a.at)+(Number(a.dur)||0); const gap=tmin(b.at)-end;
+    if(gap<0){ W.push(`시간 겹침: ${stepName(a)}(${a.at}–${tfmt(end)})과 ${stepName(b)}(${b.at})`); continue; }
+    const za=a.sid&&spot(a.sid)?.zone, zb=b.sid&&spot(b.sid)?.zone; const req=zoneGap(za,zb);
+    if(za&&zb&&gap<req) W.push(`동선 충돌: ${stepName(a)} → ${stepName(b)} 대략 ${req}분 필요, 여유 ${gap}분 (구역 간 대략 기준)`);
+  }
+  if(c.day) for(const o of all){ if(o.id===c.id || o.status!=="fixed" || o.day!==c.day) continue;
+    if((c.excl||[]).includes(o.id)||(o.excl||[]).includes(c.id)) W.push(`같은 날 하나만: ‘${o.title}’과(와) 이 동선은 오후가 짧으면 둘 중 하나를 추천해요.`);
+    for(const s of st) for(const t of sortSteps(o.steps)){ const s0=tmin(s.at), t0=tmin(t.at); if(t0==null) continue;
+      const s1=s0+(Number(s.dur)||0), t1=t0+(Number(t.dur)||0); if(s0<t1 && t0<s1) W.push(`확정 일정과 겹침: ${stepName(s)}(${s.at}) ↔ ‘${o.title}’ ${stepName(t)}(${t.at})`); } }
+  return [...new Set(W)];
+}
+
+/* ===== 시트 ===== */
+function openSheet(s){ S.sheet=s; renderSheet(); }
+function closeSheet(){ S.sheet=null; renderSheet(); }
+function renderSheet(){
+  const el=$("#sheet"); if(!S.sheet){ el.innerHTML=""; document.body.style.overflow=""; return; }
+  const s=S.sheet; let r=null;
+  if(s.kind==="detail") r=detailSheet(s.id);
+  else if(s.kind==="switch") r={title:"이름 바꾸기", body:`<div class="pick">${T.members.map(n=>`<button data-act="me" data-name="${esc(n)}" aria-pressed="${n===S.me}">${esc(nick(n))}</button>`).join("")}</div>`};
+  else if(s.kind==="pin") r={title:"총무 모드", body:`<form class="stack" data-form="pin"><p class="muted small">숙소 앱과 같은 총무 PIN을 넣으면 장소 추가·수정과 동선 배치가 열려요.</p><input class="in" type="password" name="pin" autocomplete="current-password" required aria-label="총무 PIN"><button class="btn block">열기</button></form>`};
+  else if(s.kind==="add") r={title:"지도 링크로 장소 추가", body:`<form class="stack" data-form="add"><p class="muted small">구글·네이버·카카오 지도 링크를 한 줄에 하나씩 붙여 넣으세요. 이름을 링크에서 못 읽으면 추가한 뒤 정보 수정에서 넣어 주세요.</p>
+      <label class="f">분류<select class="in" name="cat">${CATS.map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label>
+      <textarea class="in" name="urls" rows="5" required placeholder="https://maps.app.goo.gl/… 또는 https://naver.me/…"></textarea><button class="btn block">후보 추가</button></form>`};
+  else if(s.kind==="edit"){ const p=spot(s.id); if(p) r={title:"장소 정보 수정", body:spotForm(p)}; }
+  else if(s.kind==="combo" && s.draft) r={title:s.draft.isNew?"새 동선":"동선 시간·장소 바꾸기", body:comboForm(s.draft)};
+  if(!r) return closeSheet();
+  el.innerHTML=`<div class="sheet" data-act="sheet-bg"><div class="pn" role="dialog" aria-modal="true" aria-label="${esc(r.title)}"><div class="sh"><h2>${esc(r.title)}</h2><button class="iconbtn" data-act="close">닫기</button></div>${r.body}</div></div>`;
+  document.body.style.overflow="hidden";
+}
+function detailSheet(id){
+  const p=spot(id); if(!p) return null; const mine=myPicks().includes(p.id); const inCombos=S.combos.filter(c=>(c.steps||[]).some(x=>x.sid===p.id));
+  const menu=(p.menu||[]);
+  return {title:p.name, body:`<div class="stack">
+    <div class="row" style="gap:5px"><span class="chip acc">${esc(CAT[p.cat]||"")}</span><span class="chip num">${sv(p.id)}표</span><span class="muted small">${esc(p.area||"")}</span></div>
+    ${mine?`<div class="picked"><span>✓ 가고 싶어요 · 지금 ${sv(p.id)}표</span><button class="link" data-act="unvote" data-id="${esc(p.id)}">선택 취소</button></div>`:`<button class="btn block" data-act="vote" data-id="${esc(p.id)}">가고 싶어요</button>`}
+    <div class="panel stack" style="gap:8px"><span class="eyebrow">대표 메뉴 · 볼거리</span>
+      ${p.line?`<p>${esc(p.line)}</p>`:""}
+      ${menu.length?`<ul class="menu">${menu.map(m=>`<li><span>${esc(m.item)}${tag(m.type,m.src)}${m.asOf?` <span class="muted small">${esc(m.asOf)} 기준</span>`:""}</span><b class="num" style="white-space:nowrap">${esc(m.price)}${m.unit?` <span class="muted small">/ ${esc(m.unit)}</span>`:""}</b></li>`).join("")}</ul>`:`<p class="small">메뉴 가격 ${need}</p>`}
+      ${p.budget?.v?`<p class="small"><b>계획용 예산</b> ${esc(p.budget.unit||"1인")} ${esc(p.budget.v)} <span class="tag draft">예산 · 실제 가격 아님</span></p>`:""}
+    </div>
+    <div class="panel"><dl class="kv">
+      <dt>이동</dt><dd>${travelLong(p)}</dd>
+      <dt>영업·휴무</dt><dd>${p.hours?.v?`${esc(p.hours.v)}${tag(p.hours.type,p.hours.src)}`:need}</dd>
+      <dt>주소</dt><dd>${p.addr?.v?`${esc(p.addr.v)}${tag(p.addr.type,p.addr.src)}`:need}</dd>
+      <dt>5인 예약</dt><dd>${confirmed(p.resv5)}</dd>
+      <dt>주차</dt><dd>${confirmed(p.park)}</dd>
+    </dl></div>
+    <div class="panel stack" style="gap:8px"><span class="eyebrow">공개 후기 요약 <span class="tag review">후기 · 매장 공식 정보 아님</span></span>
+      ${p.review?.pros?`<p class="small"><b>좋은 점</b> ${esc(p.review.pros)}</p>`:""}${p.review?.cons?`<p class="small"><b>아쉬운 점</b> ${esc(p.review.cons)}</p>`:""}
+      ${p.review?.src&&safeUrl(p.review.src)?`<a class="small" href="${esc(p.review.src)}" target="_blank" rel="noopener">후기 출처 보기 ↗</a>`:""}
+      ${(p.pros||p.cons)?`<div class="dash" style="margin:4px 0"></div><p class="small"><b>5명이 갈 때</b> ${esc([p.pros,p.cons].filter(Boolean).join(" / "))} <span class="tag draft">초안</span></p>`:""}
+      ${p.src&&!p.review?.src?`<p class="muted small">초안 출처: ${esc(p.src)}</p>`:""}
+    </div>
+    <div class="row"><a class="btn sm ghost" href="${esc(mapUrl(p))}" target="_blank" rel="noopener">지도 ↗</a><a class="btn sm ghost" href="${esc(dirUrl(p))}" target="_blank" rel="noopener">길찾기 ↗</a></div>
+    <div><span class="eyebrow">함께 가기 좋은 곳</span><div class="minis">${withList(p).map(miniRow).join("")||'<p class="muted small">아직 없어요.</p>'}</div></div>
+    <div><span class="eyebrow">같은 시간대라 하나만 골라도 되는 곳</span><div class="minis">${altList(p).map(miniRow).join("")||'<p class="muted small">아직 없어요.</p>'}</div>
+      <p class="muted small" style="margin-top:4px">둘 다 골라도 돼요. 표는 자동으로 취소되지 않아요.</p></div>
+    ${inCombos.length?`<div><span class="eyebrow">이 장소가 들어간 동선</span><div class="minis">${inCombos.map(c=>`<div class="mini" style="cursor:default"><span><b>${esc(c.title)}</b> <span class="muted small">${c.day?esc(fd(c.day)):""}</span><br><span class="small">${sortSteps(c.steps).map(x=>esc(stepName(x))).join(" → ")}</span></span></div>`).join("")}</div></div>`:""}
+    ${S.admin?`<button class="btn ghost block" data-act="edit" data-id="${esc(p.id)}">정보 수정 (총무)</button>`:""}
+  </div>`};
+}
+const SRC_OPTS = (sel) => `<option value="">출처 종류</option>${Object.entries(SRC).map(([k,l])=>`<option value="${k}" ${sel===k?"selected":""}>${l}</option>`).join("")}`;
+function spotForm(p){
+  const inp=(n,l,v,x="")=>`<label class="f">${l}<input class="in" name="${n}" value="${esc(v??"")}" ${x}></label>`;
+  const ta=(n,l,v)=>`<label class="f">${l}<textarea class="in" name="${n}" maxlength="300">${esc(v||"")}</textarea></label>`;
+  const srcRow=(pre,o)=>`<div class="grid2"><label class="f">출처 종류<select class="in" name="${pre}-type">${SRC_OPTS(o?.type)}</select></label>${inp(pre+"-src","출처 링크",o?.src,'type="url" maxlength="500"')}</div>`;
+  const others=S.spots.filter(x=>x.id!==p.id);
+  const pick=(f,sel)=>`<div class="row" style="gap:6px">${others.map(x=>`<button type="button" class="toggle" data-act="press" data-f="${f}" data-v="${esc(x.id)}" aria-pressed="${(sel||[]).includes(x.id)}">${esc(x.name)}</button>`).join("")}</div>`;
+  const menuTxt=(p.menu||[]).map(m=>[m.item,m.price,m.unit,m.type||"",m.src||"",m.asOf||""].join(" | ")).join("\n");
+  return `<form class="stack" data-form="edit">
+    ${inp("name","장소명",p.name,'maxlength="60" required')}
+    <div class="grid2"><label class="f">분류<select class="in" name="cat">${CATS.map(([k,l])=>`<option value="${k}" ${p.cat===k?"selected":""}>${l}</option>`).join("")}</select></label>
+      <label class="f">구역 <small>동선 묶기용</small><select class="in" name="zone">${Object.entries(ZONES).map(([k,l])=>`<option value="${k}" ${p.zone===k?"selected":""}>${l}</option>`).join("")}</select></label></div>
+    ${inp("area","동네",p.area,'maxlength="40"')}${inp("line","대표 메뉴·볼거리 한 줄",p.line,'maxlength="60"')}
+    ${inp("mapUrl","지도 링크 <small>https</small>",p.mapUrl,'type="url" maxlength="500"')}${inp("mapQ","지도 검색어 <small>비우면 이름+동네</small>",p.mapQ,'maxlength="80"')}
+    <div class="panel stack"><span class="eyebrow">주소</span>${inp("addr","도로명 주소",p.addr?.v,'maxlength="80"')}${srcRow("addr",p.addr)}</div>
+    <div class="panel stack"><span class="eyebrow">켄트호텔 출발 이동 (일정용 예상)</span><div class="grid2">
+      <label class="f">수단<select class="in" name="kmode"><option value="">미정</option>${["도보","차량","대중교통"].map(m=>`<option ${p.kent?.mode===m?"selected":""}>${m}</option>`).join("")}</select></label>
+      ${inp("kt","편도 시간",p.kent?.t,'maxlength="30" placeholder="예: 8~15분"')}</div></div>
+    <div class="panel stack"><span class="eyebrow">영업·휴무 <small class="muted">확인한 것만</small></span>
+      ${inp("hours","영업시간·휴무 안내",p.hours?.v,'maxlength="120" placeholder="비우면 ‘확인 필요’"')}${inp("hclosed","정기 휴무 한 줄 (카드 표시용)",p.hours?.closed,'maxlength="30" placeholder="예: 월요일 / 연중무휴"')}${srcRow("hours",p.hours)}
+      <div class="row" style="gap:6px"><span class="small">배치 경고용 휴무 요일</span>${WD.map((w,i)=>`<button type="button" class="toggle" data-act="press" data-f="closed" data-v="${i}" aria-pressed="${(p.closed||[]).includes(i)}">${w}</button>`).join("")}</div>
+      ${inp("fixed","고정 회차 시각 <small>쉼표로, 예: 19:00, 21:00</small>",(p.fixed||[]).join(", "),'maxlength="60"')}</div>
+    <div class="panel stack"><span class="eyebrow">가격</span>
+      <label class="f">메뉴 가격 <small>한 줄에 하나: 메뉴 | 가격 | 단위(1인·한 잔·한 접시) | 출처종류(official/tourism/review) | 출처 링크 | 기준 시점</small><textarea class="in" name="menu" rows="4">${esc(menuTxt)}</textarea></label>
+      <div class="grid2">${inp("budget","계획용 예산",p.budget?.v,'maxlength="40" placeholder="예: 3~6만 원"')}${inp("bunit","예산 단위",p.budget?.unit||"1인",'maxlength="10"')}</div></div>
+    <div class="panel stack"><span class="eyebrow">5인 예약 · 주차</span>
+      <div class="grid2"><label class="f">5인 자리<select class="in" name="r5ok"><option value="">확인 필요</option><option value="yes" ${p.resv5?.ok==="yes"?"selected":""}>가능 확인</option><option value="no" ${p.resv5?.ok==="no"?"selected":""}>어려움</option></select></label>${inp("r5","예약 내용",p.resv5?.v,'maxlength="80"')}</div>${srcRow("r5",p.resv5)}
+      ${inp("park","주차",p.park?.v,'maxlength="80" placeholder="비우면 ‘확인 필요’"')}${srcRow("park",p.park)}</div>
+    <div class="panel stack"><span class="eyebrow">공개 후기 요약</span>${ta("rpros","좋은 점",p.review?.pros)}${ta("rcons","아쉬운 점",p.review?.cons)}${inp("rsrc","후기 출처 링크",p.review?.src,'type="url" maxlength="500"')}</div>
+    <div class="grid2">${inp("dur","머무는 시간(분)",p.dur||DEF_DUR[p.cat]||60,'type="number" min="0" max="600"')}</div>
+    <div class="panel stack"><span class="eyebrow">함께 가기 좋은 곳</span>${pick("with",p.with)}</div>
+    <div class="panel stack"><span class="eyebrow">같은 시간대라 하나만 골라도 되는 곳</span>${pick("alt",p.alt)}</div>
+    <button class="btn block">저장</button>
+    <button type="button" class="btn danger block" data-act="del" data-id="${esc(p.id)}">장소 삭제 (이 장소의 표도 삭제)</button>
+  </form>`;
+}
+function spotOptions(sel){ return `<option value="">(직접 입력)</option>`+CATS.map(([k,l])=>`<optgroup label="${l}">${S.spots.filter(p=>p.cat===k).sort((a,b)=>sv(b.id)-sv(a.id)).map(p=>`<option value="${esc(p.id)}" ${p.id===sel?"selected":""}>${esc(p.name)} · ${sv(p.id)}표</option>`).join("")}</optgroup>`).join(""); }
+const tripDays = () => Array.from({length:T.days},(_,i)=>addDays(T.start,i));
+function comboForm(d){
+  return `<form class="stack" data-form="combo">
+    <label class="f">동선 이름<input class="in" name="title" value="${esc(d.title||"")}" maxlength="40" required></label>
+    <div class="grid2"><label class="f">날짜<select class="in" name="day"><option value="">미정</option>${tripDays().map(x=>`<option value="${x}" ${d.day===x?"selected":""}>${esc(fd(x))}</option>`).join("")}</select></label>
+      <label class="f">상태<select class="in" name="status"><option value="draft" ${d.status!=="fixed"?"selected":""}>추천</option><option value="fixed" ${d.status==="fixed"?"selected":""}>일정 확정</option></select></label></div>
+    <div class="stack" style="gap:8px">${(d.steps||[]).map((s,i)=>`<div class="steprow">
+      <select class="in" name="sid-${i}" aria-label="장소">${spotOptions(s.sid)}</select>
+      <input class="in" name="text-${i}" value="${esc(s.text||"")}" placeholder="직접 입력 (예: 체크아웃, 기차)" maxlength="30" ${s.sid?"hidden":""} aria-label="직접 입력">
+      <div class="trio"><input class="in" type="time" name="at-${i}" value="${esc(s.at||"")}" aria-label="시작 시각"><input class="in" type="number" name="dur-${i}" value="${esc(s.dur??"")}" min="0" max="600" aria-label="머무는 분"><button type="button" class="x" data-act="step-del" data-i="${i}" aria-label="단계 삭제">×</button></div>
+      ${!s.sid?`<label class="small row" style="gap:6px"><input type="checkbox" name="train-${i}" ${s.train?"checked":""}> 기차·출발 시각 (여유 시간 계산)</label>`:""}
+      ${s.sid&&comboAlts(d,s).length?`<div class="small muted">바꾸기: ${comboAlts(d,s).map(a=>`<button type="button" class="link small" data-act="step-swap" data-i="${i}" data-id="${esc(a.id)}">${esc(a.name)} ${sv(a.id)}표</button>`).join(" · ")}</div>`:""}
+    </div>`).join("")}</div>
+    <button type="button" class="btn sm quiet" data-act="step-add">+ 단계 추가</button>
+    <label class="f">메모<textarea class="in" name="note" maxlength="300">${esc(d.note||"")}</textarea></label>
+    <div id="warnbox">${warnHtml(d)}</div>
+    <button class="btn block">저장</button>
+    ${d.isNew?"":`<button type="button" class="btn danger block" data-act="combo-del" data-id="${esc(d.id)}">동선 삭제</button>`}
+  </form>`;
+}
+function warnHtml(d){ const w=comboWarnings(d), inf=comboInfos(d); return (inf.length?`<div class="info" style="margin-bottom:8px">${inf.map(esc).join("<br>")}</div>`:"")+(w.length?`<ul class="warn">${w.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:`<p class="small" style="color:var(--ok)">배치 경고 없음</p>`); }
+function readComboForm(){
+  const f=document.querySelector('#sheet form[data-form="combo"]'); const d=S.sheet?.draft; if(!f||!d) return d;
+  const g=n=>(f.elements[n]?.value??"").trim();
+  d.title=g("title"); d.day=g("day"); d.status=g("status")||"draft"; d.note=g("note");
+  d.steps=(d.steps||[]).map((s,i)=>{ const sid=g("sid-"+i), dur=g("dur-"+i);
+    return sid ? {sid,at:g("at-"+i),dur:dur===""?(spot(sid)?.dur||DEF_DUR[spot(sid)?.cat]||60):Number(dur)}
+               : {text:g("text-"+i),at:g("at-"+i),dur:dur===""?0:Number(dur),train:!!f.elements["train-"+i]?.checked}; });
+  return d;
+}
+
+/* ===== 동작 ===== */
+async function itemSave(kind,x){ const {id,kind:_k,sort,isNew,...data}=x; await rpc("eat_admin_upsert",{p_pin:S.pin,p_trip:TRIP_KEY,p_kind:kind,p_id:id,p_data:data,p_sort:sort||Date.now()}); }
+function adminFail(e){ if(/bad pin/.test(e?.message||"")){ S.admin=false; S.pin=null; ss.del("pin"); render(); toast("총무 PIN이 맞지 않아요."); } else toast("저장하지 못했어요. 잠시 후 다시 시도하세요."); }
+function parseMapLink(u){
+  let url; try{ url=new URL(u); }catch{ return null; } if(url.protocol!=="https:") return null;
+  if(!/(^|\.)(google\.[a-z.]+|goo\.gl|naver\.(me|com)|kakao\.com)$/.test(url.hostname)) return null;
+  let name=""; const m=url.pathname.match(/\/maps\/place\/([^/]+)/); if(m) name=decodeURIComponent(m[1].replace(/\+/g," "));
+  const q=url.searchParams.get("query")||url.searchParams.get("q"); if(!name&&q&&!/^[\d.,\s-]+$/.test(q)) name=q;
+  return {mapUrl:url.toString(), name};
+}
+async function vote(id,on,btn){
+  if(!S.me) return; const p=spot(id); const old=btn?.textContent; if(btn){ btn.disabled=true; btn.textContent="저장하는 중…"; }
+  try{ await rpc("eat_toggle",{p_trip:TRIP_KEY,p_voter:S.me,p_sid:id,p_on:on});
+    setPicks(on?[...myPicks(),id]:myPicks().filter(x=>x!==id)); await load(true);
+    toast(`${on?"✓ 가고 싶어요":"선택 취소"} · ${p?.name||"장소"} 지금 ${sv(id)}표`); }
+  catch(e){ toast("저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요."); if(btn&&btn.isConnected){ btn.disabled=false; btn.textContent=old; } }
+}
+
+document.addEventListener("click", async ev=>{
+  const b=ev.target.closest("[data-act]"); if(!b) return; const act=b.dataset.act;
+  if(act==="sheet-bg"){ if(ev.target===b) closeSheet(); return; }
+  if(act==="close") return closeSheet();
+  if(act==="reload") return load();
+  if(act==="me"){ S.me=b.dataset.name; ls.set("me:"+TRIP_KEY,S.me); closeSheet(); render(); window.scrollTo(0,0); return; }
+  if(act==="switch") return openSheet({kind:"switch"});
+  if(act==="press"){ b.setAttribute("aria-pressed", b.getAttribute("aria-pressed")!=="true"); return; }
+  if(act==="cat"){ S.cat=b.dataset.cat; ls.set("cat:"+TRIP_KEY,S.cat); render(); window.scrollTo({top:0}); return; }
+  if(act==="to-combos"){ document.getElementById("combos")?.scrollIntoView({behavior:"smooth",block:"start"}); return; }
+  if(act==="open") return openSheet({kind:"detail",id:b.dataset.id,live:true});
+  if(act==="vote"||act==="unvote") return vote(b.dataset.id, act==="vote", b);
+  if(act==="clear"){ if(!S.me) return; b.disabled=true;
+    try{ await rpc("eat_clear",{p_trip:TRIP_KEY,p_voter:S.me}); setPicks([]); await load(true); toast("내 선택을 모두 취소했어요."); }
+    catch{ b.disabled=false; toast("취소하지 못했어요. 다시 눌러 주세요."); } return; }
+  if(act==="admin"){ if(S.admin){ window.scrollTo(0,0); return toast("총무 모드가 켜져 있어요."); } if(!S.me) return toast("먼저 이름을 골라 주세요."); return openSheet({kind:"pin"}); }
+  if(!S.admin) return;
+  if(act==="add") return openSheet({kind:"add"});
+  if(act==="edit") return openSheet({kind:"edit",id:b.dataset.id});
+  if(act==="del"){ if(!b.dataset.armed){ b.dataset.armed="1"; b.textContent="한 번 더 누르면 삭제돼요"; return; }
+    try{ await rpc("eat_admin_delete",{p_pin:S.pin,p_trip:TRIP_KEY,p_kind:"spot",p_id:b.dataset.id}); closeSheet(); await load(true); toast("장소를 삭제했어요."); }catch(e){ adminFail(e); } return; }
+  if(act==="combo-new") return openSheet({kind:"combo",draft:{id:rid(10),isNew:true,title:"",day:"",status:"draft",steps:[{sid:"",text:"",at:"",dur:60}],alts:{},note:""}});
+  if(act==="combo-edit"){ const c=S.combos.find(x=>x.id===b.dataset.id); if(c) openSheet({kind:"combo",draft:JSON.parse(JSON.stringify(c))}); return; }
+  if(act==="step-add"){ const d=readComboForm(); const last=sortSteps(d.steps).slice(-1)[0]; const at=last&&tmin(last.at)!=null?tfmt(tmin(last.at)+(Number(last.dur)||0)+20):""; d.steps.push({sid:"",text:"",at,dur:60}); renderSheet(); return; }
+  if(act==="step-del"){ const d=readComboForm(); d.steps.splice(Number(b.dataset.i),1); renderSheet(); return; }
+  if(act==="step-swap"){ const d=readComboForm(); const i=Number(b.dataset.i); const old=d.steps[i].sid, nid=b.dataset.id;
+    d.alts=d.alts||{}; const al=new Set([...(d.alts[old]||[]),old]); al.delete(nid); d.alts[nid]=[...al]; delete d.alts[old];
+    d.steps[i]={...d.steps[i],sid:nid,dur:spot(nid)?.dur||d.steps[i].dur}; renderSheet(); return; }
+  if(act==="combo-del"){ if(!b.dataset.armed){ b.dataset.armed="1"; b.textContent="한 번 더 누르면 삭제돼요"; return; }
+    try{ await rpc("eat_admin_delete",{p_pin:S.pin,p_trip:TRIP_KEY,p_kind:"combo",p_id:b.dataset.id}); closeSheet(); await load(true); toast("동선을 삭제했어요."); }catch(e){ adminFail(e); } return; }
+  if(act==="combo-fix"){ const c=S.combos.find(x=>x.id===b.dataset.id); if(!c) return; b.disabled=true;
+    try{ await itemSave("combo",{...c,status:c.status==="fixed"?"draft":"fixed"}); await load(true); toast(c.status==="fixed"?"확정을 취소했어요.":"일정에 확정했어요."); }catch(e){ adminFail(e); b.disabled=false; } return; }
+  if(act==="auto-save"){ const a=autoCombos()[Number(b.dataset.i)]; if(!a) return; let t=tmin(ZONE_PLAN[a.zone]?.start||"12:00");
+    const steps=a.items.map(p=>{ if(p.fixed){ t=p.fixed.map(tmin).find(x=>x>=t)??tmin(p.fixed[0]); } const s={sid:p.id,at:tfmt(t),dur:p.dur||DEF_DUR[p.cat]||60}; t+=s.dur+10+zoneGap(p.zone,p.zone); return s; });
+    const alts={}; a.items.forEach(p=>{ alts[p.id]=altList(p).map(x=>x.id); });
+    return openSheet({kind:"combo",draft:{id:rid(10),isNew:true,title:a.title,day:"",status:"draft",steps,alts,note:"득표로 묶은 추천에서 만든 동선이에요. 날짜와 시간을 맞춰 주세요."}}); }
+});
+document.addEventListener("change", ev=>{
+  const t=ev.target;
+  if(t.matches?.("[data-origin]")){ S.origin=t.value; ls.set("origin",S.origin); t.blur(); render(); return; }
+  if(S.sheet?.kind==="combo" && t.closest('#sheet form[data-form="combo"]')){
+    const d=readComboForm();
+    if(/^sid-/.test(t.name)){ const i=Number(t.name.slice(4)); if(t.value) d.steps[i].dur=spot(t.value)?.dur||60; renderSheet(); return; }
+    const w=document.getElementById("warnbox"); if(w) w.innerHTML=warnHtml(d);
+  }
+});
+document.addEventListener("submit", async ev=>{
+  const f=ev.target; const kind=f.dataset.form; if(!kind) return; ev.preventDefault();
+  const fdat=new FormData(f); const get=k=>String(fdat.get(k)??"").trim();
+  const pressed=n=>[...f.querySelectorAll(`[data-f="${n}"][aria-pressed="true"]`)].map(x=>x.dataset.v);
+  const srcOf=(pre,v,extra={})=>v?{v,type:get(pre+"-type")||"draft",src:get(pre+"-src"),...extra}:null;
+  const btn=f.querySelector("button:not([type=button])"); if(btn) btn.disabled=true;
+  try{
+    if(kind==="pin"){ const pin=get("pin"); let ok=false; try{ ok=await rpc("admin_ok",{p_pin:pin}); }catch{}
+      if(ok===true){ S.pin=pin; ss.set("pin",pin); S.admin=true; closeSheet(); render(); toast("총무 모드를 켰어요."); } else toast("PIN이 맞지 않아요."); return; }
+    if(!S.admin) return toast("총무 모드에서만 바꿀 수 있어요.");
+    if(kind==="add"){
+      const urls=get("urls").match(/https?:\/\/[^\s<>"']+/gi)||[]; const cat=get("cat")||"food"; const made=[]; let bad=0;
+      for(const u of urls){ const r=parseMapLink(u); if(!r){ bad++; continue; }
+        const ex=S.spots.find(p=>p.mapUrl===r.mapUrl || (r.name && normName(p.name)===normName(r.name))); if(ex){ made.push(ex.id); continue; }
+        const p={id:rid(10),sort:Date.now()+made.length,cat,name:r.name||"이름 확인 전",mapUrl:r.mapUrl,mapQ:r.name||"",zone:"g",dur:DEF_DUR[cat]};
+        await itemSave("spot",p); made.push(p.id); }
+      if(!made.length) return toast(bad?"구글·네이버·카카오 지도 링크(https)만 추가할 수 있어요.":"링크를 붙여 넣으세요.");
+      await load(true); openSheet({kind:"edit",id:made[0]}); toast(`${made.length}곳 추가 · 정보를 채워 주세요${bad?` (지원하지 않는 링크 ${bad}개 제외)`:""}`);
+    }
+    else if(kind==="edit"){
+      const p=spot(S.sheet.id); if(!p) return closeSheet();
+      for(const k of ["mapUrl","addr-src","hours-src","r5-src","park-src","rsrc"]) if(get(k)&&!safeUrl(get(k))) return toast("링크는 https:// 로 시작해야 해요.");
+      const fixed=get("fixed").split(/[,\s]+/).filter(Boolean); if(fixed.some(x=>tmin(x)==null)) return toast("고정 회차는 19:00 처럼 써 주세요.");
+      const menu=get("menu").split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(a=>a[0]).map(([item,price,unit,type,src,asOf])=>({item,price:price||"",unit:unit||"",type:SRC[type]?type:"draft",src:safeUrl(src)||"",asOf:asOf||""}));
+      const np={...p,name:get("name"),cat:get("cat"),zone:get("zone"),area:get("area"),line:get("line"),mapUrl:get("mapUrl"),mapQ:get("mapQ"),
+        addr:srcOf("addr",get("addr")), kent:(get("kmode")||get("kt"))?{mode:get("kmode"),t:get("kt")}:undefined,
+        hours:srcOf("hours",get("hours"),{closed:get("hclosed")||null}), closed:pressed("closed").map(Number), fixed,
+        menu, budget:get("budget")?{v:get("budget"),unit:get("bunit")||"1인"}:undefined,
+        resv5:get("r5")||get("r5ok")?{v:get("r5")||(get("r5ok")==="yes"?"5인 가능":"5인 어려움"),ok:get("r5ok")||null,type:get("r5-type")||"draft",src:get("r5-src")}:null,
+        park:srcOf("park",get("park")), review:(get("rpros")||get("rcons"))?{pros:get("rpros"),cons:get("rcons"),src:get("rsrc")}:null,
+        dur:Number(get("dur"))||DEF_DUR[get("cat")]||60, with:pressed("with"), alt:pressed("alt")};
+      Object.keys(np).forEach(k=>{ if(np[k]===undefined||np[k]===null||(Array.isArray(np[k])&&!np[k].length)) delete np[k]; });
+      await itemSave("spot",np); closeSheet(); await load(true); toast("저장했어요.");
+    }
+    else if(kind==="combo"){
+      const d=readComboForm(); if(!d.title) return toast("동선 이름을 넣어 주세요.");
+      d.steps=d.steps.filter(s=>s.sid||s.text); if(!d.steps.length) return toast("단계를 하나 이상 넣어 주세요.");
+      await itemSave("combo",d); closeSheet(); await load(true); toast(d.status==="fixed"?"일정에 확정했어요.":"동선을 저장했어요.");
+    }
+  }catch(e){ adminFail(e); }
+  finally{ if(btn&&btn.isConnected) btn.disabled=false; }
+});
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&S.sheet) closeSheet(); });
+document.addEventListener("focusout",()=>setTimeout(()=>{ if(!document.activeElement||!$("#app").contains(document.activeElement)) render(); },0));
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&S.me) load(true); });
+setInterval(()=>{ if(document.visibilityState==="visible"&&S.me&&!S.sheet) load(true); },15000);
+
+(async function init(){
+  render();
+  if(S.pin){ try{ S.admin=(await rpc("admin_ok",{p_pin:S.pin}))===true; }catch{} if(!S.admin){ S.pin=null; ss.del("pin"); } }
+  load();
+})();
+</script>
+</body>
+</html>
