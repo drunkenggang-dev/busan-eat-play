@@ -173,6 +173,9 @@ const zoneGap = (a,b) => (a&&b) ? (ZONE_GAP[a+b] ?? ZONE_GAP[b+a] ?? 30) : 0;
 const DEF_DUR = {hoe:100,bar:90,china:60,cafe:60,food:70,tour:60};
 const MEAL = ["hoe","china","food"];
 const KENT_KEY = "agoda:kent-hotel-gwangalli-by-kensington";
+/* 숙소 거의 확정(2026.12): 광안역 4침실 단독주택. 정확한 주소는 예약 후 공개라, 길찾기는 숙소 안내에 적힌 광안역 1번 출구 기준 */
+const DEFAULT_ORIGIN = {id:"pabnb12323", name:"광안역 4침실 단독주택", landmark:"광안역 1번출구 부산 수영구", landmarkLabel:"광안역 1번 출구 기준 (숙소에서 도보 약 10분)"};
+const ORIGIN_LANDMARK = {[DEFAULT_ORIGIN.id]: DEFAULT_ORIGIN};
 const SRC = {official:"매장 공식", tourism:"공식 관광 자료", review:"후기", draft:"초안 · 출처 확인 전"};
 const WD = ["일","월","화","수","목","금","토"];
 
@@ -235,7 +238,7 @@ async function mockApi(path, body, method){
 /* ===== 상태 ===== */
 const S = { spots:[], combos:[], cands:[], tot:{}, voters:0, loaded:false, err:null, sheet:null,
   me: ls.get("me:"+TRIP_KEY,null), pin: ss.get("pin"), admin:false,
-  cat: ls.get("eat:cat:"+TRIP_KEY,"all"), origin: ls.get("eat:origin",null) };
+  cat: ls.get("eat:cat:"+TRIP_KEY,"all"), origin: ls.get("eat:origin2",null) };   // 기본 출발지가 바뀌어 저장 키도 새로
 if(S.me && !T.members.includes(S.me)) S.me=null;
 
 async function load(silent){
@@ -265,26 +268,27 @@ const sv = id => S.tot[id] || 0;
 /* --- 출발 숙소: 주소가 확인된 숙소만 길찾기 출발지로 --- */
 const addrOk = c => !!c && /로\s*\d+/.test(String(c.addr||""));
 const cleanAddr = a => String(a||"").replace(/\s*\(.*\)\s*$/,"").trim();
-function originCand(){ return S.cands.find(c=>c.id===S.origin) || S.cands.find(c=>c.key===KENT_KEY) || null; }
+function originCand(){ return S.cands.find(c=>c.id===S.origin) || S.cands.find(c=>c.id===DEFAULT_ORIGIN.id) || {id:DEFAULT_ORIGIN.id,name:DEFAULT_ORIGIN.name}; }
+const landmarkOf = c => c ? ORIGIN_LANDMARK[c.id] || null : null;
 const originName = c => c ? (c.name||"숙소") : "켄트호텔 광안리";
-const isKent = c => !c || c.key===KENT_KEY;            // 숙소 목록을 못 불러와도 기본은 켄트호텔
+const isKent = c => !!c && c.key===KENT_KEY;            // 켄트 출발 예상 시간은 켄트를 골랐을 때만
 function spotQuery(p){ return p.mapQ || [p.name,p.area,"부산"].filter(Boolean).join(" "); }
 function mapUrl(p){ return safeUrl(p.mapUrl) || "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.addr?.v ? `${p.name} ${p.addr.v}` : spotQuery(p)); }
 function dirUrl(p){
   const c=originCand(); const u=new URL("https://www.google.com/maps/dir/"); u.searchParams.set("api","1");
-  if(c && addrOk(c)) u.searchParams.set("origin",cleanAddr(c.addr)); else if(!c) u.searchParams.set("origin","부산 수영구 광안해변로 229");
+  if(c && addrOk(c)) u.searchParams.set("origin",cleanAddr(c.addr)); else if(landmarkOf(c)) u.searchParams.set("origin",landmarkOf(c).landmark);
   u.searchParams.set("destination", p.addr?.v ? `${p.name} ${p.addr.v}` : spotQuery(p));
   if(isKent(c) && p.kent?.mode) u.searchParams.set("travelmode", p.kent.mode==="도보"?"walking":"driving");
   return u.toString();
 }
 function travelShort(p){
   if(isKent(originCand()) && p.kent?.t) return `${esc(p.kent.mode||"")} ${esc(p.kent.t.replace(/\s*\(.*\)/,""))} <span class="tag est">예상</span>`;
-  return `<a href="${esc(dirUrl(p))}" target="_blank" rel="noopener">길찾기 ↗</a>`;
+  return `<a href="${esc(dirUrl(p))}" target="_blank" rel="noopener">지도에서 확인 ↗</a>`;
 }
 function travelLong(p){
   const c=originCand();
   if(isKent(c) && p.kent?.t) return `${esc(p.kent.mode||"")} 편도 ${esc(p.kent.t)} <span class="tag est">예상</span> <a class="small" href="${esc(dirUrl(p))}" target="_blank" rel="noopener">지도 길찾기 ↗</a>`;
-  return `시간 정보 없음 · <a href="${esc(dirUrl(p))}" target="_blank" rel="noopener">지도 길찾기 ↗</a>${c&&!addrOk(c)?` <span class="small muted">(${esc(originName(c))} 주소가 확정 전이라 출발지는 지도에서 직접 지정)</span>`:""}`;
+  return `시간 정보 없음 · <a href="${esc(dirUrl(p))}" target="_blank" rel="noopener">지도 길찾기 ↗</a>${c&&!addrOk(c)?` <span class="small muted">(${landmarkOf(c)?esc(landmarkOf(c).landmarkLabel):`${esc(originName(c))} 주소가 확정 전이라 출발지는 지도에서 직접 지정`})</span>`:""}`;
 }
 function closedShort(p){
   const h=p.hours; if(!h||!h.v) return need;
@@ -346,8 +350,8 @@ function viewMain(){
     </div></section>
   <section><div class="panel stack" style="gap:6px;padding:12px 14px">
       <label class="f" style="flex-direction:row;align-items:center;gap:8px"><span style="flex:none">출발 숙소</span>
-        <select class="in" data-origin style="min-height:38px;padding:6px 10px;font-size:15px">${S.cands.length?S.cands.map(c=>`<option value="${esc(c.id)}" ${oc&&oc.id===c.id?"selected":""}>${esc(c.name||"이름 확인 전")}${addrOk(c)?"":" · 주소 미확정"}</option>`).join(""):`<option>켄트호텔 광안리 (기본)</option>`}</select></label>
-      <p class="muted small">${isKent(oc)?"이동시간은 켄트호텔 광안리 출발 일정용 편도 추정이라 ‘예상’으로 표시해요.":"이 숙소 기준 이동시간은 확인 전이라 길찾기 버튼으로 보여요."}${oc&&!addrOk(oc)?" 주소가 확정되지 않은 숙소라 길찾기 출발지로 넣지 않아요.":""}</p>
+        <select class="in" data-origin style="min-height:38px;padding:6px 10px;font-size:15px">${S.cands.length?S.cands.map(c=>`<option value="${esc(c.id)}" ${oc&&oc.id===c.id?"selected":""}>${esc(c.name||"이름 확인 전")}${c.id===DEFAULT_ORIGIN.id?" (거의 확정)":addrOk(c)?"":" · 주소 미확정"}</option>`).join(""):`<option>${esc(DEFAULT_ORIGIN.name)} (거의 확정)</option>`}</select></label>
+      <p class="muted small">${isKent(oc)?"이동시간은 켄트호텔 광안리 출발 일정용 편도 추정이라 ‘예상’으로 표시해요.":"이 숙소 기준 이동시간은 아직 확인 전이라 ‘지도에서 확인’ 버튼으로 보여요."}${oc&&!addrOk(oc)?(landmarkOf(oc)?` 정확한 주소는 예약 후 공개라 길찾기는 ${esc(landmarkOf(oc).landmarkLabel)}이에요.`:" 주소가 확정되지 않은 숙소라 길찾기 출발지로 넣지 않아요."):""}</p>
   </div></section>
   <section><div class="sec-h"><h2>${S.cat==="all"?"전체 후보":esc(CAT[S.cat])} <span class="muted num" style="font-weight:500">${list.length}</span></h2>${S.admin?`<button class="link small" data-act="add">+ 지도 링크로 추가</button>`:""}</div>
     <div class="cards">${list.map(card).join("")||`<div class="empty">이 분류의 후보가 아직 없어요.</div>`}</div>
@@ -631,7 +635,7 @@ document.addEventListener("click", async ev=>{
 });
 document.addEventListener("change", ev=>{
   const t=ev.target;
-  if(t.matches?.("[data-origin]")){ S.origin=t.value; ls.set("eat:origin",S.origin); t.blur(); render(); return; }
+  if(t.matches?.("[data-origin]")){ S.origin=t.value; ls.set("eat:origin2",S.origin); t.blur(); render(); return; }
   if(S.sheet?.kind==="combo" && t.closest('#sheet form[data-form="combo"]')){
     const d=readComboForm();
     if(/^sid-/.test(t.name)){ const i=Number(t.name.slice(4)); if(t.value) d.steps[i].dur=spot(t.value)?.dur||60; renderSheet(); return; }
