@@ -531,7 +531,6 @@ function renderSheet(){
       <label class="f">분류<select class="in" name="cat">${CATS.map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label>
       <textarea class="in" name="urls" rows="5" required placeholder="https://maps.app.goo.gl/… 또는 https://naver.me/…"></textarea><button class="btn block">후보 추가</button></form>`};
   else if(s.kind==="edit"){ const p=spot(s.id); if(p) r={title:"장소 정보 수정", body:spotForm(p)}; }
-  else if(s.kind==="photos"){ const p=spot(s.id); if(p&&s.draft) r={title:`사진 · ${p.name}`, body:photoForm(p,s.draft)}; }
   else if(s.kind==="combo" && s.draft) r={title:s.draft.isNew?"새 동선":"동선 시간·장소 바꾸기", body:comboForm(s.draft)};
   if(!r) return closeSheet();
   el.innerHTML=`<div class="sheet" data-act="sheet-bg"><div class="pn" role="dialog" aria-modal="true" aria-label="${esc(r.title)}"><div class="sh"><h2>${esc(r.title)}</h2><button class="iconbtn" data-act="close">닫기</button></div>${r.body}</div></div>`;
@@ -614,29 +613,6 @@ function spotForm(p){
     <button type="button" class="btn danger block" data-act="del" data-id="${esc(p.id)}">장소 삭제 (이 장소의 표도 삭제)</button>
   </form>`;
 }
-/* 총무: 사진 추가·수정 (최대 3장, 1번이 카드 대표 사진) */
-function photoForm(p,d){
-  const rows=[0,1,2].map(i=>{ const x=d[i]||{}; const ok=safeUrl(x.url);
-    return `<div class="steprow" data-pi="${i}">
-      <div class="spread"><b class="small">${i===0?"대표 사진 (카드에 보여요)":`사진 ${i+1}`}</b><span class="row" style="gap:6px">${i>0&&ok?`<button type="button" class="link small" data-act="photo-main" data-i="${i}">대표로</button>`:""}${ok?`<button type="button" class="link small" data-act="photo-del" data-i="${i}" style="color:var(--bad)">빼기</button>`:""}</span></div>
-      ${ok?`<img src="${esc(x.url)}" alt="" referrerpolicy="no-referrer" style="width:100%;max-height:160px;object-fit:cover;border-radius:10px;background:var(--sunk)">`:""}
-      <input class="in" name="url-${i}" type="url" value="${esc(x.url||"")}" placeholder="이미지 주소 https://…" maxlength="500" aria-label="사진 ${i+1} 이미지 주소">
-      <input class="in" name="cap-${i}" value="${esc(x.cap||"")}" placeholder="사진 설명 (예: 대표 메뉴 회 한 상)" maxlength="60" aria-label="사진 ${i+1} 설명">
-      <div class="grid2"><input class="in" name="credit-${i}" value="${esc(x.credit||"")}" placeholder="출처 표시 (예: 매장 공식 인스타)" maxlength="80" aria-label="사진 ${i+1} 출처 표시"><input class="in" name="src-${i}" type="url" value="${esc(x.src||"")}" placeholder="출처 링크 https://…" maxlength="500" aria-label="사진 ${i+1} 출처 링크"></div>
-    </div>`; }).join("");
-  return `<form class="stack" data-form="photos">
-    <p class="muted small">해당 지점의 실제 사진 중 쓸 수 있는 것만 넣어 주세요. 카페는 공간·대표 디저트, 식당은 대표 메뉴, 바는 실내·공연석, 관광지는 현장 사진 우선. 출처는 상세 화면에 표시돼요.</p>
-    ${rows}
-    <p class="muted small">비워 두면 그 칸은 저장되지 않아요. 모두 비우면 카드의 사진 칸이 접혀요.</p>
-    <button class="btn block">사진 저장</button>
-  </form>`;
-}
-function readPhotoForm(){
-  const f=document.querySelector('#sheet form[data-form="photos"]'); const d=S.sheet?.draft; if(!f||!d) return d;
-  const g=n=>(f.elements[n]?.value??"").trim();
-  for(let i=0;i<3;i++) d[i]={url:g("url-"+i),cap:g("cap-"+i),credit:g("credit-"+i),src:g("src-"+i)};
-  return d;
-}
 function spotOptions(sel){ return `<option value="">(직접 입력)</option>`+CATS.map(([k,l])=>`<optgroup label="${l}">${S.spots.filter(p=>p.cat===k).sort((a,b)=>sv(b.id)-sv(a.id)).map(p=>`<option value="${esc(p.id)}" ${p.id===sel?"selected":""}>${esc(p.name)} · ${sv(p.id)}표</option>`).join("")}</optgroup>`).join(""); }
 const tripDays = () => Array.from({length:T.days},(_,i)=>addDays(T.start,i));
 function comboForm(d){
@@ -707,9 +683,8 @@ document.addEventListener("click", async ev=>{
     catch{ b.disabled=false; toast("취소하지 못했어요. 다시 눌러 주세요."); } return; }
   if(act==="admin"){ if(S.admin){ window.scrollTo(0,0); return toast("총무 모드가 켜져 있어요."); } if(!S.me) return toast("먼저 이름을 골라 주세요."); return openSheet({kind:"pin"}); }
   if(!S.admin) return;
-  if(act==="photo-edit"){ const p=spot(b.dataset.id); if(!p) return; const cur=photosOf(p).map(x=>({url:x.url,cap:x.cap||"",credit:x.credit||"",src:x.src||""})); return openSheet({kind:"photos",id:p.id,draft:[0,1,2].map(i=>cur[i]||{})}); }
-  if(act==="photo-main"){ const d=readPhotoForm(); const i=Number(b.dataset.i); const [x]=d.splice(i,1); d.unshift(x); renderSheet(); return; }
-  if(act==="photo-del"){ const d=readPhotoForm(); d.splice(Number(b.dataset.i),1); d.push({}); renderSheet(); return; }
+  if(act==="photo-edit"){ if(!spot(b.dataset.id)) return; openSheet({kind:"edit",id:b.dataset.id});   // 정보 수정 화면을 열고 사진 칸으로 바로
+    const t=document.querySelector('#sheet form [name="photos"]'); if(t){ t.scrollIntoView({block:"center"}); t.focus({preventScroll:true}); const n=t.value.length; t.setSelectionRange(n,n); } return; }
   if(act==="add") return openSheet({kind:"add"});
   if(act==="edit") return openSheet({kind:"edit",id:b.dataset.id});
   if(act==="del"){ if(!b.dataset.armed){ b.dataset.armed="1"; b.textContent="한 번 더 누르면 삭제돼요"; return; }
@@ -775,12 +750,6 @@ document.addEventListener("submit", async ev=>{
       if(np.shows&&np.shows.some(x=>tmin(x.at)==null)) return toast("공연 시각은 20:00 처럼 써 주세요.");
       Object.keys(np).forEach(k=>{ if(k!=="photos"&&(np[k]===undefined||np[k]===null||(Array.isArray(np[k])&&!np[k].length))) delete np[k]; });
       await itemSave("spot",np); closeSheet(); await load(true); toast("저장했어요.");
-    }
-    else if(kind==="photos"){
-      const p=spot(S.sheet.id); if(!p) return closeSheet(); const d=readPhotoForm();
-      for(const x of d){ if(x.url&&!safeUrl(x.url)) return toast("이미지 주소는 https:// 로 시작해야 해요."); if(x.src&&!safeUrl(x.src)) return toast("출처 링크는 https:// 로 시작해야 해요."); }
-      const photos=d.filter(x=>x.url).map(x=>{ BROKEN.delete(x.url); return {url:x.url,cap:x.cap,credit:x.credit,src:x.src}; });
-      await itemSave("spot",{...p,photos}); closeSheet(); await load(true); toast(photos.length?`사진 ${photos.length}장을 저장했어요.`:"사진을 모두 뺐어요. 사진 칸이 접혀요.");
     }
     else if(kind==="combo"){
       const d=readComboForm(); if(!d.title) return toast("동선 이름을 넣어 주세요.");
