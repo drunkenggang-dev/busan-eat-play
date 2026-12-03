@@ -211,8 +211,8 @@ const rpc=(fn,args)=>api("/rest/v1/rpc/"+fn,args);
 /* 로컬 검증 모드(?mock=1): eat_* 함수와 같은 규칙을 이 브라우저 저장소로 흉내 냄 */
 let MOCKDB=null;
 async function mockApi(path, body, method){
-  if(!MOCKDB){ MOCKDB=ls.get("mockdb",null); if(!MOCKDB){ const seed=await (await fetch("dev/seed.json",{cache:"no-store"})).json(); MOCKDB={items:seed.items,votes:[],cands:seed.cands}; } }
-  const save=()=>ls.set("mockdb",MOCKDB); const tr=TRIP_KEY;
+  if(!MOCKDB){ MOCKDB=ls.get("eat:mockdb",null); if(!MOCKDB){ const seed=await (await fetch("dev/seed.json",{cache:"no-store"})).json(); MOCKDB={items:seed.items,votes:[],cands:seed.cands}; } }
+  const save=()=>ls.set("eat:mockdb",MOCKDB); const tr=TRIP_KEY;
   if(method==="GET" && path.startsWith("/rest/v1/eat_items")) return MOCKDB.items.filter(i=>i.trip===tr).sort((a,b)=>a.sort-b.sort);
   if(method==="GET" && path.startsWith("/rest/v1/candidates")) return MOCKDB.cands;
   const fn=path.split("/").pop(); const b=body||{};
@@ -235,7 +235,7 @@ async function mockApi(path, body, method){
 /* ===== 상태 ===== */
 const S = { spots:[], combos:[], cands:[], tot:{}, voters:0, loaded:false, err:null, sheet:null,
   me: ls.get("me:"+TRIP_KEY,null), pin: ss.get("pin"), admin:false,
-  cat: ls.get("cat:"+TRIP_KEY,"all"), origin: ls.get("origin",null) };
+  cat: ls.get("eat:cat:"+TRIP_KEY,"all"), origin: ls.get("eat:origin",null) };
 if(S.me && !T.members.includes(S.me)) S.me=null;
 
 async function load(silent){
@@ -256,7 +256,7 @@ async function load(silent){
 }
 
 /* --- 내 선택 (이 휴대폰 기억용. 서버에는 누가 골랐는지 읽는 길이 없음) --- */
-const pkKey = () => `picks:${TRIP_KEY}:${S.me}`;
+const pkKey = () => `eat:picks:${TRIP_KEY}:${S.me}`;   // 숙소 앱과 같은 주소(github.io)라 저장 키를 따로 씀
 function myPicks(){ if(!S.me) return []; const a=ls.get(pkKey(),[]); return (Array.isArray(a)?a:[]).filter(id=>!S.loaded||spot(id)); }
 function setPicks(a){ ls.set(pkKey(),[...new Set(a)]); }
 const spot = id => S.spots.find(x=>x.id===id) || null;
@@ -600,7 +600,7 @@ document.addEventListener("click", async ev=>{
   if(act==="me"){ S.me=b.dataset.name; ls.set("me:"+TRIP_KEY,S.me); closeSheet(); render(); window.scrollTo(0,0); return; }
   if(act==="switch") return openSheet({kind:"switch"});
   if(act==="press"){ b.setAttribute("aria-pressed", b.getAttribute("aria-pressed")!=="true"); return; }
-  if(act==="cat"){ S.cat=b.dataset.cat; ls.set("cat:"+TRIP_KEY,S.cat); render(); window.scrollTo({top:0}); return; }
+  if(act==="cat"){ S.cat=b.dataset.cat; ls.set("eat:cat:"+TRIP_KEY,S.cat); render(); window.scrollTo({top:0}); return; }
   if(act==="to-combos"){ document.getElementById("combos")?.scrollIntoView({behavior:"smooth",block:"start"}); return; }
   if(act==="open") return openSheet({kind:"detail",id:b.dataset.id,live:true});
   if(act==="vote"||act==="unvote") return vote(b.dataset.id, act==="vote", b);
@@ -631,7 +631,7 @@ document.addEventListener("click", async ev=>{
 });
 document.addEventListener("change", ev=>{
   const t=ev.target;
-  if(t.matches?.("[data-origin]")){ S.origin=t.value; ls.set("origin",S.origin); t.blur(); render(); return; }
+  if(t.matches?.("[data-origin]")){ S.origin=t.value; ls.set("eat:origin",S.origin); t.blur(); render(); return; }
   if(S.sheet?.kind==="combo" && t.closest('#sheet form[data-form="combo"]')){
     const d=readComboForm();
     if(/^sid-/.test(t.name)){ const i=Number(t.name.slice(4)); if(t.value) d.steps[i].dur=spot(t.value)?.dur||60; renderSheet(); return; }
