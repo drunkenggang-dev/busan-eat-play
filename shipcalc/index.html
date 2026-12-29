@@ -30,7 +30,8 @@ details summary{cursor:pointer;color:#555}
 <li>위에서 비스듬히, <b>세 면과 일곱 꼭짓점이 모두</b> 보이게 한 장 찍습니다. (너무 가까이서 광각은 피하세요)</li>
 </ol>
 <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-<label class="btn">📷 사진 찍기/선택<input id="file" type="file" accept="image/*" hidden></label>
+<label class="btn">📷 사진 찍기<input id="file" type="file" accept="image/*" capture="environment" hidden></label>
+<label class="btn sec" style="background:#eee;color:#333">🖼 앨범에서 선택<input id="file2" type="file" accept="image/*" hidden></label>
 <button class="sec" id="undo">↶ 한 점 취소</button><button class="sec" id="reset">처음부터</button>
 </div></div>
 <div class="card" id="photoCard" style="display:none">
@@ -195,7 +196,7 @@ function move(e){if(!drag)return;e.preventDefault();const p=pos(e);pts[drag]=p;s
 function up(){if(!drag)return;drag=null;loupe.style.display='none';prompt();draw();compute();}
 cv.addEventListener('mousedown',down);window.addEventListener('mousemove',move);window.addEventListener('mouseup',up);
 cv.addEventListener('touchstart',down,{passive:false});cv.addEventListener('touchmove',move,{passive:false});cv.addEventListener('touchend',up);
-$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{loadImg(im)};im.src=URL.createObjectURL(f);};
+$('file2').onchange=$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{loadImg(im)};im.src=URL.createObjectURL(f);};
 function loadImg(im){img=im;pts={};const W=Math.min(1100,im.width);cv.width=W;cv.height=Math.round(im.height*W/im.width);scale=W/im.width;$('photoCard').style.display='';$('resCard').style.display='none';prompt();draw();}
 $('undo').onclick=()=>{const ks=order().filter(k=>pts[k]);if(ks.length){delete pts[ks[ks.length-1]];prompt();draw();compute();}};
 $('reset').onclick=()=>{pts={};prompt();draw();compute();};
