@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>쇼피 배송비 측정</title>
+<style>
+:root{--o:#ee4d2d;--bg:#fafafa;--l:#e5e5e5}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,"Malgun Gothic",sans-serif;background:var(--bg);color:#222}
+header{background:var(--o);color:#fff;padding:12px 16px;font-weight:700;font-size:17px}
+main{max-width:640px;margin:0 auto;padding:12px}
+.card{background:#fff;border:1px solid var(--l);border-radius:12px;padding:12px;margin-bottom:12px}
+button,.btn{background:var(--o);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:15px;font-weight:600}
+button.sec{background:#eee;color:#333}
+#stage{position:relative;touch-action:none}
+canvas{width:100%;display:block;border-radius:8px;background:#222}
+#loupe{position:absolute;width:110px;height:110px;border:2px solid #fff;border-radius:50%;pointer-events:none;display:none;box-shadow:0 2px 8px #0008}
+#prompt{font-weight:700;color:var(--o);margin:6px 0}
+table{width:100%;border-collapse:collapse}td,th{padding:6px 4px;border-bottom:1px solid var(--l);text-align:right}th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:#777;font-weight:600}.small{font-size:12px;color:#777}
+input[type=number]{width:80px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:15px}
+.dim{font-size:22px;font-weight:800}
+.warn{color:#b45309;background:#fffbeb;border-radius:8px;padding:8px;margin-top:8px}
+details summary{cursor:pointer;color:#555}
+</style></head><body>
+<header>📦 쇼피 배송비 측정 (부피무게)</header>
+<main>
+<div class="card">
+<b>촬영 방법</b>
+<ol class="small" style="margin:6px 0 0 16px;padding:0">
+<li>파란 빨대(10cm)를 상자 한 모서리 <b>꼭짓점에서 시작해 한 변을 따라</b> 붙입니다.</li>
+<li>위에서 비스듬히, <b>세 면과 일곱 꼭짓점이 모두</b> 보이게 한 장 찍습니다. (너무 가까이서 광각은 피하세요)</li>
+</ol>
+<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+<label class="btn">📷 사진 찍기/선택<input id="file" type="file" accept="image/*" hidden></label>
+<button class="sec" id="undo">↶ 한 점 취소</button><button class="sec" id="reset">처음부터</button>
+</div></div>
+<div class="card" id="photoCard" style="display:none">
+<div id="prompt"></div>
+<div id="stage"><canvas id="cv"></canvas><canvas id="loupe"></canvas></div>
+<div class="small" style="margin-top:6px">점을 탭해 찍고, 찍은 점은 드래그로 미세조정하세요.</div>
+</div>
+<div class="card" id="resCard" style="display:none">
+<div class="small">추정 크기 (가로×세로×높이, cm)</div>
+<div class="dim" id="dims"></div>
+<div class="small" id="dimsNote"></div>
+<div style="margin:10px 0">실제 무게(선택): <input id="actual" type="number" inputmode="numeric" placeholder="g"> g
+&nbsp;<span class="small">비우면 부피무게만 계산</span></div>
+<div>부피무게: <b id="vol"></b> &nbsp;→ 청구무게 <b id="chg"></b></div>
+<table id="tbl" style="margin-top:10px"></table>
+<div class="warn" id="warn" style="display:none"></div>
+<details style="margin-top:10px"><summary>환율 (원화 환산용, 수정 가능)</summary><div id="fx" style="margin-top:6px"></div></details>
+<p class="small">부피무게 = 가로×세로×높이 ÷ 6000 (쇼피코리아 SLS 공식, 실무게와 비교해 큰 값 청구). 요율은 쇼피 공식 요율표(2026.07.01~) 기준이며 변경될 수 있습니다. 운임=판매자 총 운임, 판매자부담=구매자 부담분을 뺀 실제 부담(hidden fee). 표시 구역은 수도권 기준.</p>
+</div>
+</main>
+<script>
+// Single-photo box measurement. Points: V (corner), A,B,C (far ends of 3 edges from V),
+// AB,AC,BC (the other 3 visible box vertices), S (far tip of the reference straw lying on an edge from V).
+// A=V+e1*L1, B=V+e2*L2, C=V+e3*L3, AB=V+e1+e2, AC=V+e1+e3, BC=V+e2+e3.
+(function (root) {
+  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+  const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+  const mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const norm=a=>Math.sqrt(dot(a,a));
+  const unit=a=>mul(a,1/norm(a));
+
+  // line through two image points in homogeneous coords
+  const line=(p,q)=>unit(cross([p[0],p[1],1],[q[0],q[1],1]));
+  // least-squares intersection of lines (each normalized): minimize sum (l·x)^2 -> smallest eigvec of sum l l^T
+  function intersect(lines){
+    // normal equations on homogeneous 3x3, solve via inverse power iteration
+    const M=[[0,0,0],[0,0,0],[0,0,0]];
+    for(const l of lines)for(let i=0;i<3;i++)for(let j=0;j<3;j++)M[i][j]+=l[i]*l[j];
+    // smallest eigenvector via solving with shifted inverse iteration
+    let x=[1,1,1];
+    const inv=inv3(addDiag(M,1e-12));
+    for(let it=0;it<60;it++){x=unit(matv(inv,x));}
+    return x; // homogeneous
+  }
+  function addDiag(M,e){return M.map((r,i)=>r.map((v,j)=>v+(i===j?e:0)));}
+  function matv(M,v){return [dot(M[0],v),dot(M[1],v),dot(M[2],v)];}
+  function inv3(m){
+    const [a,b,c]=m[0],[d,e,f]=m[1],[g,h,i]=m[2];
+    const A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g;
+    const det=a*A+b*B+c*C;
+    return [[A/det,-(b*i-c*h)/det,(b*f-c*e)/det],[B/det,(a*i-c*g)/det,-(a*f-c*d)/det],[C/det,-(a*h-b*g)/det,(a*e-b*d)/det]];
+  }
+
+  // least squares for  mu*r = P0 + t*d  -> unknown (mu,t). returns t
+  function ray_line(r,P0,d){
+    // mu*r - t*d = P0 ; normal equations
+    const a11=dot(r,r),a12=-dot(r,d),a22=dot(d,d);
+    const b1=dot(r,P0),b2=-dot(d,P0);
+    const det=a11*a22-a12*a12;
+    const mu=(b1*a22-a12*b2)/det,t=(a11*b2-a12*b1)/det;
+    return {mu,t};
+  }
+
+  /**
+   * pts: {V,A,B,C,AB,AC,BC,S} each [x,y] in image pixels. w,h image size. strawCm.
+   * fOverride: focal length in px (optional). Returns {dims:[L1,L2,L3] cm, f, fSource, strawEdge}.
+   */
+  function measure(pts,w,h,strawCm,fOverride){
+    const c=[w/2,h/2], diag=Math.hypot(w,h);
+    const P=k=>pts[k];
+    // edge lines grouped by direction
+    const g1=[['V','A'],['B','AB'],['C','AC']];
+    const g2=[['V','B'],['A','AB'],['C','BC']];
+    const g3=[['V','C'],['A','AC'],['B','BC']];
+    const vps=[g1,g2,g3].map(g=>intersect(g.map(([a,b])=>line(P(a),P(b)))));
+    // vanishing point in pixels (may be at infinity)
+    const vpx=vps.map(v=>Math.abs(v[2])>1e-9?[v[0]/v[2]-c[0],v[1]/v[2]-c[1]]:null);
+    let f=null,src='prior';
+    if(fOverride){f=fOverride;src='given';}
+    else if(vpx.every(Boolean)){
+      const fs=[];
+      for(const [i,j] of [[0,1],[0,2],[1,2]]){const q=-(vpx[i][0]*vpx[j][0]+vpx[i][1]*vpx[j][1]); if(q>0)fs.push(Math.sqrt(q));}
+      if(fs.length===3){fs.sort((a,b)=>a-b);const m=fs[1]; if(m>0.3*diag&&m<2.5*diag){f=m;src='vanishing';}}
+    }
+    if(!f){f=0.62*diag;src='prior';}
+    const ray=p=>[p[0]-c[0],p[1]-c[1],f];
+    const dirs=vps.map((v,i)=>{
+      // direction in camera coords = K^-1 * vp ; sign so it points from V toward far end
+      let d=Math.abs(v[2])>1e-9?[v[0]/v[2]-c[0],v[1]/v[2]-c[1],f]:[v[0],v[1],0];
+      d=unit(d);
+      const far=[P('A'),P('B'),P('C')][i];
+      const rV=ray(P('V')),rF=ray(far);
+      // far point is further along the edge: check using rough depth ordering via lines
+      const tmp=ray_line(rF,rV,d); if(tmp.t<0)d=mul(d,-1);
+      return d;
+    });
+    const rV=ray(P('V'));
+    const t=[P('A'),P('B'),P('C')].map((p,i)=>ray_line(ray(p),rV,dirs[i]).t);
+    // reference straw: which edge is it along? image-angle match from V
+    const sv=[P('S')[0]-P('V')[0],P('S')[1]-P('V')[1]];
+    let best=-1,bestc=-2;
+    [P('A'),P('B'),P('C')].forEach((p,i)=>{
+      const ev=[p[0]-P('V')[0],p[1]-P('V')[1]];
+      const cs=(sv[0]*ev[0]+sv[1]*ev[1])/(Math.hypot(...sv)*Math.hypot(...ev));
+      if(cs>bestc){bestc=cs;best=i;}
+    });
+    const ts=ray_line(ray(P('S')),rV,dirs[best]).t;
+    const k=strawCm/ts;
+    return {dims:t.map(x=>x*k),f,fSource:src,strawEdge:best,ts,dirs};
+  }
+  const api={measure};
+  if(typeof module!=='undefined')module.exports=api; else root.Geom=api;
+})(this);
+
+// ---------- rates (official Shopee KR SLS tables, effective 2026.07.01~) ----------
+const c10=w=>Math.max(10,Math.ceil(w/10-1e-9)*10);
+const RATES={
+ TW:{n:'대만',cur:'NTD',fx:46,zones:null,
+  total:w=>{w=c10(w);return 78.6+0.13*w},hid:(w,t)=>t-70,dec:1},
+ SG:{n:'싱가포르',cur:'SGD',fx:1050,
+  total:w=>{w=c10(w);if(w<=50)return 2.63;if(w<=1000)return 2.63+0.008*(w-50);return 10.23+0.7*Math.ceil((w-1000)/100)},hid:(w,t)=>t-1.83,dec:2},
+ PH:{n:'필리핀',cur:'PHP',fx:24,
+  total:w=>{w=c10(w);let b=71;if(w<=50)return b;if(w<=500)return b+0.3*(w-50);if(w<=20000)return 206+0.4*(w-500);return 8006+0.5*(w-20000)},hid:(w,t)=>t-40,dec:1},
+ MY:{n:'말레이시아',cur:'MYR',fx:320,
+  total:w=>{w=c10(w);const k=w<=800?0:Math.ceil((w-800)/250);return 5.7+0.02*w+2.2*k},hid:(w,t)=>0.8+0.02*w,dec:2,max:10000},
+ TH:{n:'태국',cur:'THB',fx:41,
+  total:w=>{w=c10(w);return 39.6+0.19*(w-10)},hid:(w,t)=>t-22,dec:1},
+ VN:{n:'베트남',cur:'VND',fx:0.055,
+  total:w=>{w=c10(w);if(w<=50)return 24450;if(w<=800)return 24450+110*(w-50);return 106950+60*(w-800)},hid:(w,t)=>t-15000,dec:0}
+};
+const LIMIT=30000;
+// ---------- UI ----------
+const STEPS=[['V','① 세 면이 만나는 모서리 꼭짓점'],['A','② 꼭짓점에서 뻗은 첫 번째 모서리의 끝 (가장 왼쪽)'],['B','③ 두 번째 모서리의 끝 (가운데)'],['C','④ 세 번째 모서리의 끝 (가장 오른쪽)'],
+ ['AB','⑤ ②와 ③ 사이 면의 먼 쪽 꼭짓점'],['AC','⑥ ②와 ④ 사이 면의 먼 쪽 꼭짓점'],['BC','⑦ ③과 ④ 사이 면의 먼 쪽 꼭짓점'],['S','⑧ 빨대의 반대쪽 끝(꼭짓점에서 먼 끝)']];
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),loupe=document.getElementById('loupe'),lctx=loupe.getContext('2d');
+let img=null,pts={},drag=null,scale=1;
+const $=id=>document.getElementById(id);
+function order(){return STEPS.map(s=>s[0])}
+function nextKey(){return order().find(k=>!pts[k])}
+function draw(){
+ if(!img)return;ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(img,0,0,cv.width,cv.height);
+ const L=(a,b,col)=>{if(!pts[a]||!pts[b])return;ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(pts[a][0]*scale,pts[a][1]*scale);ctx.lineTo(pts[b][0]*scale,pts[b][1]*scale);ctx.stroke();};
+ [['V','A'],['V','B'],['V','C']].forEach(([a,b])=>L(a,b,'#ffe14d'));
+ [['A','AB'],['B','AB'],['A','AC'],['C','AC'],['B','BC'],['C','BC']].forEach(([a,b])=>L(a,b,'#ffffffaa'));
+ L('V','S','#2d8cff');
+ for(const k in pts){const [x,y]=pts[k];ctx.fillStyle=k==='S'?'#2d8cff':'#ee4d2d';ctx.beginPath();ctx.arc(x*scale,y*scale,6,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.fillText(k,x*scale+9,y*scale-8);}
+}
+function prompt(){const k=nextKey();$('prompt').textContent=k?STEPS.find(s=>s[0]===k)[1]:'✔ 모든 점 완료 — 필요하면 점을 드래그해 조정하세요';}
+function pos(e){const r=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;return [(t.clientX-r.left)/r.width*img.width,(t.clientY-r.top)/r.height*img.height];}
+function hit(p){let best=null,bd=28/scale;for(const k in pts){const d=Math.hypot(pts[k][0]-p[0],pts[k][1]-p[1]);if(d<bd){bd=d;best=k;}}return best;}
+function showLoupe(p){const r=cv.getBoundingClientRect();loupe.width=110;loupe.height=110;const sz=110/3/scale;
+ lctx.drawImage(img,p[0]-sz/2,p[1]-sz/2,sz,sz,0,0,110,110);
+ lctx.strokeStyle='#ee4d2d';lctx.beginPath();lctx.moveTo(55,42);lctx.lineTo(55,68);lctx.moveTo(42,55);lctx.lineTo(68,55);lctx.stroke();
+ const px=p[0]/img.width*r.width,py=p[1]/img.height*r.height;
+ loupe.style.display='block';loupe.style.left=Math.min(Math.max(px-55,0),r.width-110)+'px';loupe.style.top=Math.max(py-150,0)+'px';}
+function down(e){if(!img)return;e.preventDefault();const p=pos(e);const h=hit(p);if(h){drag=h;}else{const k=nextKey();if(k){pts[k]=p;drag=k;}}
+ if(drag){pts[drag]=p;showLoupe(p);draw();}}
+function move(e){if(!drag)return;e.preventDefault();const p=pos(e);pts[drag]=p;showLoupe(p);draw();}
+function up(){if(!drag)return;drag=null;loupe.style.display='none';prompt();draw();compute();}
+cv.addEventListener('mousedown',down);window.addEventListener('mousemove',move);window.addEventListener('mouseup',up);
+cv.addEventListener('touchstart',down,{passive:false});cv.addEventListener('touchmove',move,{passive:false});cv.addEventListener('touchend',up);
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{loadImg(im)};im.src=URL.createObjectURL(f);};
+function loadImg(im){img=im;pts={};const W=Math.min(1100,im.width);cv.width=W;cv.height=Math.round(im.height*W/im.width);scale=W/im.width;$('photoCard').style.display='';$('resCard').style.display='none';prompt();draw();}
+$('undo').onclick=()=>{const ks=order().filter(k=>pts[k]);if(ks.length){delete pts[ks[ks.length-1]];prompt();draw();compute();}};
+$('reset').onclick=()=>{pts={};prompt();draw();compute();};
+let fx=JSON.parse(localStorage.getItem('shipcalc_fx')||'{}');for(const c in RATES)if(fx[c]==null)fx[c]=RATES[c].fx;
+$('fx').innerHTML=Object.keys(RATES).map(c=>`${RATES[c].cur} <input type="number" step="any" data-c="${c}" value="${fx[c]}"> 원 &nbsp;`).join('');
+$('fx').oninput=e=>{fx[e.target.dataset.c]=parseFloat(e.target.value)||0;localStorage.setItem('shipcalc_fx',JSON.stringify(fx));compute();};
+$('actual').oninput=()=>compute();
+const fmt=(v,d)=>v.toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
+let last=null;
+function compute(){
+ if(!img||nextKey()){$('resCard').style.display='none';return;}
+ const r=Geom.measure(pts,img.width,img.height,10);
+ // uncertainty from focal-length error
+ const lo=Geom.measure(pts,img.width,img.height,10,r.f*0.9).dims,hi=Geom.measure(pts,img.width,img.height,10,r.f*1.1).dims;
+ const vol=d=>d[0]*d[1]*d[2]/6000*1000;
+ const dims=r.dims.map(Math.abs);
+ if(dims.some(x=>!isFinite(x))){$('resCard').style.display='';$('dims').textContent='계산 실패 — 점을 다시 확인하세요';return;}
+ const sorted=[...dims].sort((a,b)=>b-a);
+ const vs=[vol(lo.map(Math.abs)),vol(dims),vol(hi.map(Math.abs))].sort((a,b)=>a-b);
+ const actual=parseFloat($('actual').value)||0;
+ const mid=Math.max(vs[1],actual),min=Math.max(vs[0],actual),max=Math.max(vs[2],actual);
+ $('resCard').style.display='';
+ $('dims').textContent=sorted.map(x=>x.toFixed(1)).join(' × ')+' cm';
+ $('dimsNote').textContent='초점거리 '+(r.fSource==='vanishing'?'사진에서 추정':'기본값 사용(정확도↓)')+' · 빨대는 '+['①','②','③'][r.strawEdge]+'번 모서리 방향으로 인식';
+ $('vol').textContent=Math.round(vs[1]).toLocaleString()+' g';
+ $('chg').textContent=Math.round(mid).toLocaleString()+' g (범위 '+Math.round(min).toLocaleString()+'~'+Math.round(max).toLocaleString()+')';
+ let h='<tr><th>나라</th><th>운임</th><th>판매자 부담</th><th>원화 환산</th></tr>';
+ for(const c in RATES){const R=RATES[c];const f=w=>R.total(w);const t=f(mid),tl=f(min),th=f(max);const hd=R.hid(mid,t);
+  const over=mid>(R.max||LIMIT);
+  h+=`<tr><td><b>${R.n}</b></td><td>${fmt(t,R.dec)} ${R.cur}<div class="small">${fmt(tl,R.dec)}~${fmt(th,R.dec)}</div></td><td>${fmt(hd,R.dec)}</td><td>${fmt(Math.round(t*fx[c]/10)*10,0)}원${over?' ⚠️':''}</td></tr>`;}
+ $('tbl').innerHTML=h;
+ const w=[];if(r.fSource!=='vanishing')w.push('사진이 정면에 가까워 카메라 정보를 못 구해 기본값을 썼어요. 더 비스듬히 다시 찍어보세요.');
+ if(sorted[0]/sorted[2]>8)w.push('비율이 극단적이에요. 점 위치를 확인하세요.');
+ if(mid>10000)w.push('MY는 10kg까지만 요율표가 있어요.');
+ $('warn').style.display=w.length?'':'none';$('warn').textContent=w.join(' ');
+}
+</script></body></html>
