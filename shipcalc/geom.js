@@ -87,7 +87,11 @@
     });
     const ts=ray_line(ray(P('S')),rV,dirs[best]).t;
     const k=strawCm/ts;
-    return {dims:t.map(x=>x*k),f,fSource:src,strawEdge:best,ts,dirs};
+    let resid=0;
+    [g1,g2,g3].forEach((gr,i)=>{const v=vps[i];if(Math.abs(v[2])<1e-9){return;}const vp=[v[0]/v[2],v[1]/v[2]];
+      gr.forEach(([a,b])=>{const l=line(P(a),P(b));const n=Math.hypot(l[0],l[1]);const dist=Math.abs(l[0]*vp[0]+l[1]*vp[1]+l[2])/n;
+        const mid=[(P(a)[0]+P(b)[0])/2,(P(a)[1]+P(b)[1])/2];const dd=Math.hypot(vp[0]-mid[0],vp[1]-mid[1])||1;resid+=Math.pow(dist/dd,2);});});
+    return {dims:t.map(x=>x*k),f,fSource:src,strawEdge:best,ts,dirs,resid};
   }
   const api={measure};
   if(typeof module!=='undefined')module.exports=api; else root.Geom=api;
