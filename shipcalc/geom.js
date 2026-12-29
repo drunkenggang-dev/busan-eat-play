@@ -50,30 +50,26 @@
     for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;[M[i],M[p]]=[M[p],M[i]];if(Math.abs(M[i][i])<1e-14)return null;
       for(let r=i+1;r<n;r++){const f=M[r][i]/M[i][i];for(let c=i;c<=n;c++)M[r][c]-=f*M[i][c];}}
     const x=new Array(n);for(let i=n-1;i>=0;i--){let s=M[i][n];for(let c=i+1;c<n;c++)s-=M[i][c]*x[c];x[i]=s/M[i][i];}return x;}
-  // init: {f,R0(3x3 cols=axes),X0,abc,s1,s2,fixF,diag}
+  // init: {f,R0(cols=axes),X0,abc,fixF,pit:{kk,ds,u,v,phi}}  pts: V,A,B,C,AB,AC,BC + Q[4] (post-it corners, cyclic)
   function refine(pts,w,h,ref,init){
-    const cx=w/2,cy=h/2;const hasP=!!(pts.S2&&pts.S3);
-    const obs=[];const add=(key,fn)=>obs.push([pts[key],fn]);
-    const ax=(i)=>{const v=[0,0,0];v[i]=1;return v;};
-    const combos={V:[0,0,0],A:[1,0,0],B:[0,1,0],C:[0,0,1],AB:[1,1,0],AC:[1,0,1],BC:[0,1,1]};
-    const coords=[];const targets=[];
-    for(const k in combos){coords.push({kind:'box',m:combos[k]});targets.push(pts[k]);}
-    if(hasP){const m1=[0,0,0],m2=[0,0,0],m3=[0,0,0];m1[init.s1]=1;m2[init.s2]=1;m3[init.s1]=1;m3[init.s2]=1;
-      coords.push({kind:'ref',m:m1});targets.push(pts.S);coords.push({kind:'ref',m:m2});targets.push(pts.S2);coords.push({kind:'ref',m:m3});targets.push(pts.S3);}
-    else {const m1=[0,0,0];m1[init.s1]=1;coords.push({kind:'ref',m:m1});targets.push(pts.S);}
-    const lf0=Math.log(init.f);
+    const cx=w/2,cy=h/2;const combos={V:[0,0,0],A:[1,0,0],B:[0,1,0],C:[0,0,1],AB:[1,1,0],AC:[1,0,1],BC:[0,1,1]};
+    const names=Object.keys(combos);const lf0=Math.log(init.f);const P=init.pit;const ia=[0,1,2].filter(i=>i!==P.kk);
+    const np=10+3;
+    function proj(f,X){return [cx+f*X[0]/X[2],cy+f*X[1]/X[2]];}
     function resid(th){
       const f=init.fixF?init.f:th[0];const R=matmul(rodrigues([th[1],th[2],th[3]]),init.R0);const X0=[th[4],th[5],th[6]];const L=[th[7],th[8],th[9]];
       const r=[];
-      coords.forEach((c,n)=>{const q=[0,0,0];for(let i=0;i<3;i++){const len=c.kind==='box'?L[i]:ref;const mm=c.m[i]*len;q[0]+=R[0][i]*mm;q[1]+=R[1][i]*mm;q[2]+=R[2][i]*mm;}
-        const X=[q[0]+X0[0],q[1]+X0[1],q[2]+X0[2]];const t=targets[n];
-        if(X[2]<=1e-6){r.push(1e4,1e4);return;}
-        r.push(cx+f*X[0]/X[2]-t[0],cy+f*X[1]/X[2]-t[1]);});
+      const place=(coord)=>{const q=[0,0,0];for(let i=0;i<3;i++){q[0]+=R[0][i]*coord[i];q[1]+=R[1][i]*coord[i];q[2]+=R[2][i]*coord[i];}return [q[0]+X0[0],q[1]+X0[1],q[2]+X0[2]];};
+      for(const nm of names){const m=combos[nm];const X=place([m[0]*L[0],m[1]*L[1],m[2]*L[2]]);const t=pts[nm];
+        if(X[2]<=1e-6){r.push(1e4,1e4);continue;}const p=proj(f,X);r.push(p[0]-t[0],p[1]-t[1]);}
+      const s=ref/Math.SQRT2;
+      for(let n=0;n<4;n++){const th2=th[12]+P.ds*n*Math.PI/2;const co=[0,0,0];co[ia[0]]=th[10]+s*Math.cos(th2);co[ia[1]]=th[11]+s*Math.sin(th2);
+        const X=place(co);const t=pts.Q[n];if(X[2]<=1e-6){r.push(1e4,1e4);continue;}const p=proj(f,X);r.push(p[0]-t[0],p[1]-t[1]);}
       if(!init.fixF)r.push(40*(Math.log(f)-lf0));
       return r;}
-    let th=[init.f,0,0,0,init.X0[0],init.X0[1],init.X0[2],init.abc[0],init.abc[1],init.abc[2]];
+    let th=[init.f,0,0,0,init.X0[0],init.X0[1],init.X0[2],init.abc[0],init.abc[1],init.abc[2],P.u,P.v,P.phi];
     const n=th.length;let lam=1e-2;let r=resid(th);let cost=r.reduce((s,v)=>s+v*v,0);const cost0=cost;
-    for(let it=0;it<60;it++){
+    for(let it=0;it<80;it++){
       const J=[];for(let j=0;j<n;j++){const e=Math.max(1e-6,Math.abs(th[j])*1e-5);const t2=th.slice();t2[j]+=e;const r2=resid(t2);J.push(r2.map((v,i)=>(v-r[i])/e));}
       if(init.fixF)for(let i=0;i<J[0].length;i++)J[0][i]=0;
       const JtJ=[],Jtr=[];for(let a=0;a<n;a++){JtJ.push([]);Jtr.push(J[a].reduce((s,v,i)=>s+v*r[i],0));for(let b=0;b<n;b++)JtJ[a].push(J[a].reduce((s,v,i)=>s+v*J[b][i],0));}
@@ -82,7 +78,7 @@
         const A=JtJ.map((row,i)=>row.map((v,j)=>v+(i===j?lam*(v+1e-9)+(init.fixF&&i===0?1:0):0)));
         const d=solveLin(A,Jtr.map(v=>-v));if(!d){lam*=10;continue;}
         const t2=th.map((v,i)=>v+d[i]);const r2=resid(t2);const c2=r2.reduce((s,v)=>s+v*v,0);
-        if(isFinite(c2)&&c2<cost){th=t2;r=r2;const dc=cost-c2;cost=c2;lam=Math.max(lam/3,1e-9);improved=true;if(dc<1e-6*cost)it=999;break;}else lam*=4;}
+        if(isFinite(c2)&&c2<cost){th=t2;r=r2;const dc=cost-c2;cost=c2;lam=Math.max(lam/3,1e-9);improved=true;if(dc<1e-7*cost)it=999;break;}else lam*=4;}
       if(!improved)break;}
     const nres=r.length-(init.fixF?0:1);
     return {th,f:init.fixF?init.f:th[0],dims:[Math.abs(th[7]),Math.abs(th[8]),Math.abs(th[9])],rms:Math.sqrt(cost/nres),rms0:Math.sqrt(cost0/nres)};
@@ -123,16 +119,25 @@
     });
     const rV=ray(P('V'));
     const t=[P('A'),P('B'),P('C')].map((p,i)=>ray_line(ray(p),rV,dirs[i]).t);
-    // reference square(s): S (and optionally S2) are the ends of reference length along edges from V
-    const ends=[P('A'),P('B'),P('C')];
-    const cosTo=(Sp,i)=>{const sv=[Sp[0]-P('V')[0],Sp[1]-P('V')[1]],ev=[ends[i][0]-P('V')[0],ends[i][1]-P('V')[1]];return (sv[0]*ev[0]+sv[1]*ev[1])/(Math.hypot(...sv)*Math.hypot(...ev));};
-    const ranked=Sp=>[0,1,2].sort((i,j)=>cosTo(Sp,j)-cosTo(Sp,i));
-    const r1=ranked(P('S')),best=r1[0];
-    const ks=[strawCm/ray_line(ray(P('S')),rV,dirs[best]).t];
-    let mismatch=0;
-    if(pts.S2){const r2=ranked(pts.S2);const e2=r2[0]!==best?r2[0]:r2[1];ks.push(strawCm/ray_line(ray(pts.S2),rV,dirs[e2]).t);mismatch=Math.abs(Math.log(ks[0]/ks[1]));}
-    const k=Math.exp(ks.reduce((s,v)=>s+Math.log(v),0)/ks.length);
-    const ts=strawCm/k;
+    // scale from the post-it square lying on one of the three faces through V
+    let bestF=null;
+    const faceQuad=[['V','B','BC','C'],['V','A','AC','C'],['V','A','AB','B']];
+    const qc=[pts.Q.reduce((s,p)=>s+p[0],0)/4,pts.Q.reduce((s,p)=>s+p[1],0)/4];
+    const inPoly=(pt,poly)=>{let sg=0;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];const cr=(b[0]-a[0])*(pt[1]-a[1])-(b[1]-a[1])*(pt[0]-a[0]);const s=Math.sign(cr);if(!sg)sg=s;else if(s&&s!==sg)return false;}return true;};
+    const onFace=faceQuad.map(fq=>pts.Q.every(p=>inPoly(p,fq.map(n=>P(n))))||inPoly(qc,fq.map(n=>P(n))));
+    const anyOn=onFace.some(Boolean);
+    for(let kk=0;kk<3;kk++){
+      if(anyOn&&!onFace[kk])continue;
+      const nrm=unit(dirs[kk]);const d0=dot(nrm,rV);let ok=true;
+      const X=pts.Q.map(p=>{const r=ray(p);const den=dot(nrm,r);const mu=d0/den;if(!isFinite(mu)||mu<=0)ok=false;return mul(r,mu);});
+      if(!ok)continue;
+      const sides=[0,1,2,3].map(i=>norm(sub(X[(i+1)%4],X[i])));const mean=sides.reduce((s,v)=>s+v,0)/4;
+      let score=sides.reduce((s,v)=>s+Math.pow(v/mean-1,2),0);
+      for(let i=0;i<4;i++){const u1=sub(X[(i+1)%4],X[i]),u2=sub(X[(i+3)%4],X[i]);const c=dot(u1,u2)/(norm(u1)*norm(u2));score+=c*c;}
+      if(!bestF||score<bestF.score)bestF={kk,score,mean,X};
+    }
+    if(!bestF)throw new Error('no face');
+    const k=strawCm/bestF.mean;const mismatch=Math.sqrt(bestF.score);const best=bestF.kk;const ts=bestF.mean;
     let resid=0;
     [g1,g2,g3].forEach((gr,i)=>{const v=vps[i];if(Math.abs(v[2])<1e-9){return;}const vp=[v[0]/v[2],v[1]/v[2]];
       gr.forEach(([a,b])=>{const l=line(P(a),P(b));const n=Math.hypot(l[0],l[1]);const dist=Math.abs(l[0]*vp[0]+l[1]*vp[1]+l[2])/n;
@@ -143,8 +148,12 @@
         // orthonormal axes from dirs (keep handedness of dirs)
         let e1=unit(dirs[0]);let e2=sub(dirs[1],mul(e1,dot(dirs[1],e1)));e2=unit(e2);let e3=cross(e1,e2);if(dot(e3,dirs[2])<0)e3=mul(e3,-1);
         const R0=[[e1[0],e2[0],e3[0]],[e1[1],e2[1],e3[1]],[e1[2],e2[2],e3[2]]];
-        const s2idx=pts.S2?(()=>{const r2=ranked(pts.S2);return r2[0]!==best?r2[0]:r2[1];})():null;
-        const rr=refine(pts,w,h,strawCm,{f,R0,X0:mul(rV,k),abc:t.map(x=>x*k),s1:best,s2:s2idx,fixF:!!fOverride});
+        const kk=bestF.kk,ia=[0,1,2].filter(i=>i!==kk);const X0k=mul(rV,k);
+        const co=bestF.X.map(X=>{const d=sub(mul(X,k),X0k);return [dot(d,[R0[0][ia[0]],R0[1][ia[0]],R0[2][ia[0]]]),dot(d,[R0[0][ia[1]],R0[1][ia[1]],R0[2][ia[1]]])];});
+        const cen=[co.reduce((s,p)=>s+p[0],0)/4,co.reduce((s,p)=>s+p[1],0)/4];
+        const ang0=Math.atan2(co[0][1]-cen[1],co[0][0]-cen[0]),ang1=Math.atan2(co[1][1]-cen[1],co[1][0]-cen[0]);
+        let dd=ang1-ang0;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;
+        const rr=refine(pts,w,h,strawCm,{f,R0,X0:X0k,abc:t.map(x=>x*k),fixF:!!fOverride,pit:{kk,ds:dd>=0?1:-1,u:cen[0],v:cen[1],phi:ang0}});
         const rel=rr.dims.map((v,i)=>Math.abs(v/dimsOut[i]-1));
         if(isFinite(rr.rms)&&rr.rms<=rr.rms0&&Math.max(...rel)<0.35&&rr.f>0.3*diag&&rr.f<3*diag){dimsOut=rr.dims;rms=rr.rms;refined=true;f=rr.f;}
         else rms=rr.rms0;
