@@ -77,21 +77,21 @@
     });
     const rV=ray(P('V'));
     const t=[P('A'),P('B'),P('C')].map((p,i)=>ray_line(ray(p),rV,dirs[i]).t);
-    // reference straw: which edge is it along? image-angle match from V
-    const sv=[P('S')[0]-P('V')[0],P('S')[1]-P('V')[1]];
-    let best=-1,bestc=-2;
-    [P('A'),P('B'),P('C')].forEach((p,i)=>{
-      const ev=[p[0]-P('V')[0],p[1]-P('V')[1]];
-      const cs=(sv[0]*ev[0]+sv[1]*ev[1])/(Math.hypot(...sv)*Math.hypot(...ev));
-      if(cs>bestc){bestc=cs;best=i;}
-    });
-    const ts=ray_line(ray(P('S')),rV,dirs[best]).t;
-    const k=strawCm/ts;
+    // reference square(s): S (and optionally S2) are the ends of reference length along edges from V
+    const ends=[P('A'),P('B'),P('C')];
+    const cosTo=(Sp,i)=>{const sv=[Sp[0]-P('V')[0],Sp[1]-P('V')[1]],ev=[ends[i][0]-P('V')[0],ends[i][1]-P('V')[1]];return (sv[0]*ev[0]+sv[1]*ev[1])/(Math.hypot(...sv)*Math.hypot(...ev));};
+    const ranked=Sp=>[0,1,2].sort((i,j)=>cosTo(Sp,j)-cosTo(Sp,i));
+    const r1=ranked(P('S')),best=r1[0];
+    const ks=[strawCm/ray_line(ray(P('S')),rV,dirs[best]).t];
+    let mismatch=0;
+    if(pts.S2){const r2=ranked(pts.S2);const e2=r2[0]!==best?r2[0]:r2[1];ks.push(strawCm/ray_line(ray(pts.S2),rV,dirs[e2]).t);mismatch=Math.abs(Math.log(ks[0]/ks[1]));}
+    const k=Math.exp(ks.reduce((s,v)=>s+Math.log(v),0)/ks.length);
+    const ts=strawCm/k;
     let resid=0;
     [g1,g2,g3].forEach((gr,i)=>{const v=vps[i];if(Math.abs(v[2])<1e-9){return;}const vp=[v[0]/v[2],v[1]/v[2]];
       gr.forEach(([a,b])=>{const l=line(P(a),P(b));const n=Math.hypot(l[0],l[1]);const dist=Math.abs(l[0]*vp[0]+l[1]*vp[1]+l[2])/n;
         const mid=[(P(a)[0]+P(b)[0])/2,(P(a)[1]+P(b)[1])/2];const dd=Math.hypot(vp[0]-mid[0],vp[1]-mid[1])||1;resid+=Math.pow(dist/dd,2);});});
-    return {dims:t.map(x=>x*k),f,fSource:src,strawEdge:best,ts,dirs,resid};
+    return {dims:t.map(x=>x*k),f,fSource:src,strawEdge:best,ts,dirs,resid,mismatch};
   }
   const api={measure};
   if(typeof module!=='undefined')module.exports=api; else root.Geom=api;
